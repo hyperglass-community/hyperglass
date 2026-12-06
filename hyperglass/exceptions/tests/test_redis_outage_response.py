@@ -53,7 +53,7 @@ def test_redis_down_during_request_returns_503(client, state, monkeypatch, targe
     def unreachable(*args, **kwargs):
         raise RedisConnectionError("Error 111 connecting to redis:6379. Connection refused.")
 
-    monkeypatch.setattr(RedisManager, "get_map", unreachable)
+    monkeypatch.setattr(RedisManager, "get_map_items", unreachable)
     response = client.post(
         "/api/query",
         json={
