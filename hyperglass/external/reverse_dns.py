@@ -5,6 +5,7 @@ import socket
 import asyncio
 from ipaddress import ip_address
 from threading import Lock, BoundedSemaphore
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 # Project
@@ -89,7 +90,7 @@ def _missing_addresses(output):
     return pending
 
 
-async def enrich_hostnames(output) -> None:
+async def enrich_hostnames(output, *, on_progress: Callable[[], None] | None = None) -> None:
     """Fill missing names within one shared deadline and a fixed address budget."""
     config = _config()
     pending = _missing_addresses(output)
@@ -102,12 +103,13 @@ async def enrich_hostnames(output) -> None:
                 for hop in pending[address]:
                     if not hop.hostname:
                         hop.hostname = hostname
+                if on_progress is not None:
+                    on_progress()
 
     try:
-        await asyncio.wait_for(
-            asyncio.gather(*(worker() for _ in range(min(config.workers, len(pending))))),
-            config.query_timeout,
-        )
+        async with asyncio.timeout(config.query_timeout), asyncio.TaskGroup() as tasks:
+            for _ in range(min(config.workers, len(pending))):
+                tasks.create_task(worker())
     except TimeoutError:
         # Partial results remain useful; a missing name is not a failed query.
         pass

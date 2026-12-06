@@ -151,6 +151,7 @@ class QueryResponse(BaseModel):
     output: t.Union[t.Dict, StrictStr] = Field(json_schema_extra=schema_query_output)
     id: StrictStr
     enrichment: EnrichmentStatus = "complete"
+    enrichment_generation: str | None = None
     level: ResponseLevel = Field("success", json_schema_extra=schema_query_level)
     random: str = Field(json_schema_extra=schema_query_random)
     cached: bool = Field(json_schema_extra=schema_query_cached)

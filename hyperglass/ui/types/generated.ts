@@ -518,6 +518,7 @@ export interface QueryResponse {
    */
   cached: boolean;
   enrichment: 'complete' | 'pending' | 'failed';
+  enrichment_generation: string | null;
   /**
    * Response [MIME Type](http://www.iana.org/assignments/media-types/media-types.xhtml). Supported values: `text/plain` and `application/json`.
    */

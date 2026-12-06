@@ -1,12 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig, makeQueryClient, testConfig } from '~/__tests__/render';
 import { HyperglassContext } from '~/context';
+import type { Config, FormQuery } from '~/types';
 import { useFormState } from './use-form-state';
 import { useLGQuery } from './use-lg-query';
-
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Config, FormQuery } from '~/types';
 
 // `fetch` is replaced in every test. `useLGQuery` reads only `requestTimeout` from the
 // configuration, so the hook renders with the configuration context and React Query,
@@ -507,6 +506,24 @@ describe('useLGQuery enrichment polling', () => {
     expect(result.current.data?.output).toBe(success.output);
   });
 
+  it('displays partial output while enrichment is still pending', async () => {
+    let complete = false;
+    fetchMock.mockImplementation(async url =>
+      url !== enrichmentUrl
+        ? jsonResponse(pending)
+        : complete
+          ? jsonResponse({ status: 'complete', output: 'all names' })
+          : jsonResponse({ status: 'pending', output: 'first name' }),
+    );
+
+    const { result } = renderQuery();
+    await waitFor(() => expect(result.current.data?.output).toBe('first name'));
+    expect(result.current.data?.enrichment).toBe('pending');
+    complete = true;
+    await waitFor(() => expect(result.current.data?.output).toBe('all names'), { timeout: 3000 });
+    expect(result.current.data?.enrichment).toBe('complete');
+  });
+
   it('polls every second while the enrichment is pending', async () => {
     const interval = captureInterval();
     let polls = 0;
@@ -867,5 +884,52 @@ describe('useLGQuery forced refresh', () => {
     expect(useFormState.getState().response(query.queryLocation)?.output).toBe('enriched output');
     // The poll's update is not a new response from the server, so the cooldown stays.
     expect(result.current.refreshAt).toBe(refreshAt);
+  });
+
+  it('ignores a late completion when a refresh is pending under the same ID', async () => {
+    const enrichmentUrl = `/api/query/${success.id}/enrichment`;
+    const oldGeneration = 'old-generation';
+    const freshGeneration = 'fresh-generation';
+    let finishOldPoll: (response: Response) => void = () => {};
+    const oldPoll = new Promise<Response>(resolve => {
+      finishOldPoll = resolve;
+    });
+    let polls = 0;
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (url === enrichmentUrl) {
+        polls += 1;
+        if (polls === 1) return oldPoll;
+        return jsonResponse({
+          status: 'pending',
+          output: 'fresh names',
+          enrichment_generation: freshGeneration,
+        });
+      }
+      const forced = JSON.parse(init.body as string).force === true;
+      return jsonResponse({
+        ...success,
+        enrichment: 'pending',
+        enrichment_generation: forced ? freshGeneration : oldGeneration,
+        refresh_in: 0,
+        ...(forced ? { output: 'fresh output' } : {}),
+      });
+    });
+    const { result } = renderQuery(query, { config: enabled });
+    await waitFor(() => expect(polls).toBe(1));
+    await act(async () => {
+      await result.current.requery();
+    });
+    await waitFor(() => expect(result.current.data?.output).toBe('fresh names'));
+    await act(async () => {
+      finishOldPoll(
+        jsonResponse({
+          status: 'complete',
+          output: 'stale names',
+          enrichment_generation: oldGeneration,
+        }),
+      );
+    });
+    expect(result.current.data?.output).toBe('fresh names');
+    expect(result.current.data?.enrichment).toBe('pending');
   });
 });

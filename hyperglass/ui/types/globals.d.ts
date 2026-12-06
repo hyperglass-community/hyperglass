@@ -51,11 +51,12 @@ export declare global {
    */
   type QueryResponse = Omit<
     import('./generated').QueryResponse,
-    'level' | 'output' | 'refresh_in'
+    'level' | 'output' | 'refresh_in' | 'enrichment_generation'
   > & {
     level: ResponseLevel;
     output: string | AllStructuredResponses;
     refresh_in?: number | null;
+    enrichment_generation?: string | null;
   };
 
   type RequiredProps<T> = { [P in keyof T]-?: Exclude<T[P], undefined> };
