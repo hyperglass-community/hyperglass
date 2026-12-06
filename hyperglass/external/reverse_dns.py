@@ -18,6 +18,7 @@ from hyperglass.util.validation import public_unicast
 _executor = None
 _slots = None
 _pool_lock = Lock()
+_SLOT_RETRY_INTERVAL = 0.01
 
 
 def _config():
@@ -47,13 +48,15 @@ def _public_address(address):
 
 
 async def lookup_hostname(address: str):
-    """Return a PTR hostname without blocking the event loop or queueing excess work."""
+    """Return a PTR hostname without blocking the event loop or queueing executor work."""
     address = _public_address(address)
     if address is None:
         return None
     executor, slots = _pool()
-    if not slots.acquire(blocking=False):
-        return None
+    # Wait inside the caller's batch deadline. Never submit a resolver call until
+    # a real worker slot is free, including after a previous await timed out.
+    while not slots.acquire(blocking=False):
+        await asyncio.sleep(_SLOT_RETRY_INTERVAL)
     try:
         future = executor.submit(socket.gethostbyaddr, address)
     except Exception:

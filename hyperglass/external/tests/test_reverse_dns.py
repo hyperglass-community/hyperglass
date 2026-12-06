@@ -36,6 +36,12 @@ def trace():
     )
 
 
+def single_hop(address):
+    return TracerouteResult(
+        target=address, source="test", hops=[{"hop_number": 1, "ip_address": address}]
+    )
+
+
 @pytest.mark.asyncio
 async def test_ptr_deduplicates_missing_hosts_and_preserves_router_names(monkeypatch):
     calls = []
@@ -71,16 +77,60 @@ async def test_slow_resolver_has_no_unbounded_queue(monkeypatch):
     with ThreadPoolExecutor(max_workers=1) as executor:
         monkeypatch.setattr(reverse_dns, "_executor", executor)
         monkeypatch.setattr(reverse_dns, "_slots", threading.BoundedSemaphore(1))
-        set_reverse_dns(lookup_timeout=0.02)
+        set_reverse_dns(workers=1, lookup_timeout=0.02, query_timeout=0.05)
         monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
         try:
             assert await reverse_dns.lookup_hostname("8.8.8.8") is None
             assert started.is_set()
-            # The timed-out libc call still holds the only slot.
-            assert await reverse_dns.lookup_hostname("9.9.9.9") is None
+            # The timed-out libc call still holds the only slot. The waiting
+            # batch expires without submitting to the executor.
+            output = single_hop("9.9.9.9")
+            await reverse_dns.enrich_hostnames(output)
+            assert output.hops[0].hostname is None
             assert executor._work_queue.qsize() == 0
         finally:
             release.set()
+
+
+@pytest.mark.asyncio
+async def test_overlapping_traces_wait_for_a_ptr_worker(monkeypatch):
+    release = threading.Event()
+    started = asyncio.Event()
+    contended = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    calls = []
+
+    class ObservedSlots(threading.BoundedSemaphore):
+        def acquire(self, blocking=True, timeout=None):
+            acquired = super().acquire(blocking, timeout)
+            if not acquired:
+                contended.set()
+            return acquired
+
+    def lookup(address):
+        calls.append(address)
+        if address == "8.8.8.8":
+            loop.call_soon_threadsafe(started.set)
+            assert release.wait(2)
+        return "resolved.example", [], [address]
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        monkeypatch.setattr(reverse_dns, "_executor", executor)
+        monkeypatch.setattr(reverse_dns, "_slots", ObservedSlots(1))
+        monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
+        set_reverse_dns(workers=1)
+        first = single_hop("8.8.8.8")
+        second = single_hop("9.9.9.9")
+        async with asyncio.timeout(2), asyncio.TaskGroup() as tasks:
+            tasks.create_task(reverse_dns.enrich_hostnames(first))
+            try:
+                await started.wait()
+                tasks.create_task(reverse_dns.enrich_hostnames(second))
+                await contended.wait()
+            finally:
+                release.set()
+        assert calls == ["8.8.8.8", "9.9.9.9"]
+        assert first.hops[0].hostname == second.hops[0].hostname == "resolved.example"
 
 
 @pytest.mark.asyncio
