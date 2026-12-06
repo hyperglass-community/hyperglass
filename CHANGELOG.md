@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## 3.0.0-rc.4 - 2026-12-06
+
 ### Added
 
 - Submit several targets in one query for a directive with `multiple: true`. A text field shows one input per target, with buttons to add and remove targets; a select field takes several options. Each target is validated on its own, every target must match the same rule, and the device runs one command with the targets joined by `multiple_separator`. With several locations selected, a query type takes several targets only if its directive has `multiple: true` on each of them. A link fills several targets when it repeats `target`; for other query types only the first is used. A query can include at most `max_targets` targets (default 10, at most 100). The form stops offering another target at that number, and a longer list is refused with `messages.too_many_targets`. `Directive.frontend()` exports `multiple`, and the UI configuration exports `max_targets`. New `web.text` keys: `target_number` (`{field} {number}`), `add_target` (`Add {field}`) and `remove_target` (`Remove {target}`) ([#576](https://github.com/hyperglass-community/hyperglass/issues/576)).
