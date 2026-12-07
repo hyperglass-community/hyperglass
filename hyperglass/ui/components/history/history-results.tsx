@@ -1,4 +1,4 @@
-import { Button, Flex, HStack, Text } from '@chakra-ui/react';
+import { Button, Flex, Grid, HStack, Text } from '@chakra-ui/react';
 import { useEffect, useRef } from 'react';
 import { ReadOnlyResult, ResultsView, Tags } from '~/components';
 import { useConfig } from '~/context';
@@ -75,21 +75,30 @@ export const HistoryResults = (): JSX.Element | null => {
 
   return (
     <>
-      <Flex
+      {/* Equal side columns keep the buttons centred beneath the logo, whatever the widths of
+          Back and the saved time. On a narrow screen the buttons take a row of their own. */}
+      <Grid
         mt={4}
         w="100%"
         mx="auto"
         gap={2}
-        align="center"
-        flexWrap="wrap"
-        justify="space-between"
+        alignItems="center"
+        templateColumns={{ base: 'auto minmax(0, 1fr)', md: 'minmax(0, 1fr) auto minmax(0, 1fr)' }}
+        templateAreas={{ base: '"back saved" "actions actions"', md: '"back actions saved"' }}
         maxW={{ base: '100%', md: '75%' }}
       >
-        <Button ref={backRef} size="sm" variant="ghost" onClick={handleBack}>
+        <Button
+          ref={backRef}
+          gridArea="back"
+          justifySelf="start"
+          size="sm"
+          variant="ghost"
+          onClick={handleBack}
+        >
           <DynamicIcon icon={{ fi: 'FiArrowLeft' }} boxSize="16px" />
           {web.text.historyBack}
         </Button>
-        <HStack gap={2} flexWrap="wrap">
+        <HStack gridArea="actions" justifySelf="center" justify="center" gap={2} flexWrap="wrap">
           <Button
             size="sm"
             variant="ghost"
@@ -109,7 +118,7 @@ export const HistoryResults = (): JSX.Element | null => {
             {web.text.historyNewTarget}
           </Button>
         </HStack>
-        <Flex direction="column" align="flex-end" textAlign="right" minW={0}>
+        <Flex gridArea="saved" direction="column" align="flex-end" textAlign="right" minW={0}>
           <Text fontSize="sm" color={muted}>
             {strF(web.text.historySavedAt, {
               time: formatTimestamp(new Date(entry.savedAt).toISOString()),
@@ -121,7 +130,7 @@ export const HistoryResults = (): JSX.Element | null => {
             </Text>
           )}
         </Flex>
-      </Flex>
+      </Grid>
       <ResultsView
         // Every saved result is complete: show them all.
         defaultIndex={deviceIds.map((_, index) => index)}
