@@ -2,7 +2,7 @@ import { Flex, HStack } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
-import { useBreakpointValue, useColorValue, useMobile, useToken } from '~/hooks';
+import { useColorValue } from '~/hooks';
 import { isLink, isMenu } from '~/types';
 import { FooterButton } from './button';
 import { ColorModeToggle } from './color-mode';
@@ -40,9 +40,9 @@ export const Footer = (): JSX.Element => {
   const footerBg = useColorValue('blackAlpha.50', 'whiteAlpha.100');
   const footerColor = useColorValue('black', 'white');
 
-  const size = useBreakpointValue({ base: useToken('sizes', '4'), lg: useToken('sizes', '6') });
-
-  const isMobile = useMobile();
+  // Breakpoint choices are CSS media queries, not JS: the prerendered page is the first
+  // paint, and it has no viewport to read.
+  const size = { base: 4, lg: 6 };
 
   const [left, right] = useMemo(() => buildItems(web.links, web.menus), [web.links, web.menus]);
 
@@ -64,7 +64,13 @@ export const Footer = (): JSX.Element => {
       {left.map(item => (
         <LinkOnSide key={item.title} item={item} side="left" />
       ))}
-      {!isMobile && <Flex p={0} flex="1 0 auto" maxWidth="100%" mr="auto" />}
+      <Flex
+        p={0}
+        flex="1 0 auto"
+        maxWidth="100%"
+        mr="auto"
+        display={{ base: 'none', lg: 'flex' }}
+      />
       {right.map(item => (
         <LinkOnSide key={item.title} item={item} side="right" />
       ))}

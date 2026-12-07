@@ -2,7 +2,7 @@ import { Button, Menu } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useConfig } from '~/context';
 import { Markdown } from '~/elements';
-import { useBreakpointValue, useColorValue, useOpposingColor, useStrf } from '~/hooks';
+import { useColorValue, useOpposingColor, useStrf } from '~/hooks';
 
 import type { MenuContentProps } from '@chakra-ui/react';
 import type { Config } from '~/types';
@@ -37,14 +37,13 @@ export const FooterButton = (props: FooterButtonProps): JSX.Element => {
   const placement = side === 'left' ? 'top' : side === 'right' ? 'top-end' : undefined;
   const bg = useColorValue('white', 'gray.900');
   const color = useOpposingColor(bg);
-  const size = useBreakpointValue<'xs' | 'sm'>({ base: 'xs', lg: 'sm' });
 
   return (
     <Menu.Root positioning={{ placement }} lazyMount>
       <Menu.Trigger asChild>
         <Button
           zIndex={2}
-          size={size}
+          size={{ base: 'xs', lg: 'sm' }}
           variant="ghost"
           lineHeight={0}
           aria-label={typeof title === 'string' ? title : undefined}
