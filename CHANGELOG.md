@@ -6,9 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-### Fixed
+### Changed
 
-- Use the site logo for link previews when `web.opengraph.image` is not set. The UI build places `web.logo.dark` on the `black` theme colour, or `web.logo.light` on the `white` theme colour when only the light logo is custom, and serves a 1200 by 630 JPEG; SVG logos are rendered first. An explicit `web.opengraph.image` still takes priority, and an installation with the built-in logos keeps the built-in image. `web.opengraph.image` now defaults to `null` ([#797](https://github.com/hyperglass-community/hyperglass/issues/797)).
+- Use the site logo for link previews when `web.opengraph.image` is not set. **Behaviour change:** a site with its own logo and no `web.opengraph.image` now shows that logo in link previews after the next UI build, instead of the built-in Hyperglass image; set `web.opengraph.image` to choose another image. The UI build places `web.logo.dark` on the `black` theme colour, or `web.logo.light` on the `white` theme colour when only the light logo is custom, and serves a 1200 by 630 JPEG; SVG logos are rendered first. An explicit `web.opengraph.image` still takes priority, and an installation with the built-in logos keeps the built-in image. `web.opengraph.image` now defaults to `null` ([#797](https://github.com/hyperglass-community/hyperglass/issues/797)).
 
 ## 3.0.0-rc.4 - 2026-12-07
 

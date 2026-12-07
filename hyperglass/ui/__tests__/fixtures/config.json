@@ -436,7 +436,7 @@
     ],
     "myIp": "server",
     "opengraph": {
-      "image": "hyperglass/images/hyperglass-opengraph.jpg"
+      "image": null
     },
     "text": {
       "addTarget": "Add {field}",

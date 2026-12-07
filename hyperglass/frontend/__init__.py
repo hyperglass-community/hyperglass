@@ -477,9 +477,9 @@ def opengraph_source(web: t.Any) -> t.Tuple[Path, t.Any, bool]:
         return Path(web.opengraph.image), colors.black, False
 
     dark, light = Path(web.logo.dark), Path(web.logo.light)
-    if dark != Logo.model_fields["dark"].default:
+    if dark != Path(Logo.model_fields["dark"].default):
         return dark, colors.black, True
-    if light != Logo.model_fields["light"].default:
+    if light != Path(Logo.model_fields["light"].default):
         return light, colors.white, True
     return DEFAULT_OPENGRAPH_IMAGE, colors.black, False
 
