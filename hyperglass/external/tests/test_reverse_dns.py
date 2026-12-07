@@ -7,7 +7,6 @@ import threading
 from types import SimpleNamespace
 from datetime import UTC, datetime
 from unittest.mock import Mock, AsyncMock
-from concurrent.futures import ThreadPoolExecutor
 
 # Third Party
 import pytest
@@ -21,6 +20,14 @@ from hyperglass.models.data.traceroute import TracerouteResult
 
 def set_reverse_dns(**config):
     use_state().cache.set("params", Params(structured={"ip_enrichment": {"reverse_dns": config}}))
+
+
+@pytest.fixture(autouse=True)
+def fresh_resolver_pool(monkeypatch):
+    monkeypatch.setattr(reverse_dns, "_resolver_pool", None)
+    yield
+    if reverse_dns._resolver_pool is not None:
+        reverse_dns._resolver_pool.executor.shutdown(wait=True)
 
 
 def trace():
@@ -67,29 +74,82 @@ async def test_ptr_deduplicates_missing_hosts_and_preserves_router_names(monkeyp
 @pytest.mark.asyncio
 async def test_slow_resolver_has_no_unbounded_queue(monkeypatch):
     release = threading.Event()
-    started = threading.Event()
+    started = asyncio.Event()
+    loop = asyncio.get_running_loop()
 
     def lookup(address):
-        started.set()
+        loop.call_soon_threadsafe(started.set)
         release.wait(2)
         return "late.example", [], [address]
 
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        monkeypatch.setattr(reverse_dns, "_executor", executor)
-        monkeypatch.setattr(reverse_dns, "_slots", threading.BoundedSemaphore(1))
-        set_reverse_dns(workers=1, lookup_timeout=0.02, query_timeout=0.05)
-        monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
-        try:
-            assert await reverse_dns.lookup_hostname("8.8.8.8") is None
-            assert started.is_set()
-            # The timed-out libc call still holds the only slot. The waiting
-            # batch expires without submitting to the executor.
-            output = single_hop("9.9.9.9")
-            await reverse_dns.enrich_hostnames(output)
-            assert output.hops[0].hostname is None
-            assert executor._work_queue.qsize() == 0
-        finally:
-            release.set()
+    set_reverse_dns(workers=1, lookup_timeout=0.02, query_timeout=0.05)
+    pool = reverse_dns._pool()
+    submit = Mock(wraps=pool.executor.submit)
+    monkeypatch.setattr(pool.executor, "submit", submit)
+    monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
+    try:
+        task = asyncio.create_task(reverse_dns.lookup_hostname("8.8.8.8"))
+        async with asyncio.timeout(1):
+            await started.wait()
+        assert await task is None
+        # The timed-out libc call still holds the only slot. The waiting
+        # batch expires without submitting to the executor.
+        output = single_hop("9.9.9.9")
+        await reverse_dns.enrich_hostnames(output)
+        assert output.hops[0].hostname is None
+        assert submit.call_count == 1
+    finally:
+        release.set()
+    async with asyncio.timeout(1):
+        await pool.slots.acquire()
+    pool.slots.release()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("handoff", (False, True))
+async def test_cancelled_waiter_does_not_lose_a_slot(monkeypatch, handoff):
+    set_reverse_dns(workers=1)
+    pool = reverse_dns._pool()
+    lookup = Mock(return_value=("resolved.example", [], []))
+    monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
+    await pool.slots.acquire()
+    first = asyncio.create_task(reverse_dns.lookup_hostname("8.8.8.8"))
+    second = asyncio.create_task(reverse_dns.lookup_hostname("9.9.9.9"))
+    # Both tasks reach their blocked acquire before this task resumes.
+    await asyncio.sleep(0)
+    if handoff:
+        pool.slots.release()
+    first.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    if not handoff:
+        pool.slots.release()
+    assert await asyncio.wait_for(second, 1) == "resolved.example"
+    lookup.assert_called_once_with("9.9.9.9")
+
+
+@pytest.mark.asyncio
+async def test_submit_error_restores_slot(monkeypatch):
+    set_reverse_dns(workers=1)
+    pool = reverse_dns._pool()
+    monkeypatch.setattr(pool.executor, "submit", Mock(side_effect=RuntimeError("submit failed")))
+    with pytest.raises(RuntimeError, match="submit failed"):
+        await reverse_dns.lookup_hostname("8.8.8.8")
+    assert not pool.slots.locked()
+
+
+def test_resolver_completion_after_owner_loop_closes():
+    async def create_pool():
+        pool = reverse_dns._ResolverPool(1)
+        await pool.slots.acquire()
+        return pool
+
+    pool = asyncio.run(create_pool())
+    try:
+        # Run the same callback a resolver thread runs after the loop closes.
+        pool.executor.submit(pool.release_on_completion, None).result(timeout=1)
+    finally:
+        pool.executor.shutdown()
 
 
 @pytest.mark.asyncio
@@ -100,12 +160,11 @@ async def test_overlapping_traces_wait_for_a_ptr_worker(monkeypatch):
     loop = asyncio.get_running_loop()
     calls = []
 
-    class ObservedSlots(threading.BoundedSemaphore):
-        def acquire(self, blocking=True, timeout=None):
-            acquired = super().acquire(blocking, timeout)
-            if not acquired:
+    class ObservedSlots(asyncio.BoundedSemaphore):
+        async def acquire(self):
+            if self.locked():
                 contended.set()
-            return acquired
+            return await super().acquire()
 
     def lookup(address):
         calls.append(address)
@@ -114,23 +173,25 @@ async def test_overlapping_traces_wait_for_a_ptr_worker(monkeypatch):
             assert release.wait(2)
         return "resolved.example", [], [address]
 
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        monkeypatch.setattr(reverse_dns, "_executor", executor)
-        monkeypatch.setattr(reverse_dns, "_slots", ObservedSlots(1))
-        monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
-        set_reverse_dns(workers=1)
-        first = single_hop("8.8.8.8")
-        second = single_hop("9.9.9.9")
-        async with asyncio.timeout(2), asyncio.TaskGroup() as tasks:
-            tasks.create_task(reverse_dns.enrich_hostnames(first))
-            try:
-                await started.wait()
-                tasks.create_task(reverse_dns.enrich_hostnames(second))
-                await contended.wait()
-            finally:
-                release.set()
-        assert calls == ["8.8.8.8", "9.9.9.9"]
-        assert first.hops[0].hostname == second.hops[0].hostname == "resolved.example"
+    monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
+    set_reverse_dns(workers=1)
+    monkeypatch.setattr(reverse_dns._pool(), "slots", ObservedSlots(1))
+    first = single_hop("8.8.8.8")
+    second = single_hop("9.9.9.9")
+    third = single_hop("1.1.1.1")
+    async with asyncio.timeout(2), asyncio.TaskGroup() as tasks:
+        tasks.create_task(reverse_dns.enrich_hostnames(first))
+        try:
+            await started.wait()
+            tasks.create_task(reverse_dns.enrich_hostnames(second))
+            await contended.wait()
+            contended.clear()
+            tasks.create_task(reverse_dns.enrich_hostnames(third))
+            await contended.wait()
+        finally:
+            release.set()
+    assert calls == ["8.8.8.8", "9.9.9.9", "1.1.1.1"]
+    assert all(t.hops[0].hostname == "resolved.example" for t in (first, second, third))
 
 
 @pytest.mark.asyncio
@@ -303,10 +364,8 @@ async def test_ptr_limits_come_from_configuration(monkeypatch):
         return "resolved.example", [], [address]
 
     monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
-    monkeypatch.setattr(reverse_dns, "_executor", None)
-    monkeypatch.setattr(reverse_dns, "_slots", None)
     set_reverse_dns(workers=2, max_addresses=1)
     output = trace()
     await reverse_dns.enrich_hostnames(output)
     assert calls == ["8.8.8.8"]
-    assert reverse_dns._executor._max_workers == 2
+    assert reverse_dns._pool().executor._max_workers == 2

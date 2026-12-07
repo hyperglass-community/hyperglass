@@ -21,7 +21,7 @@ Hyperglass can also control which BGP communities are shown to the end user. A s
 
 For structured traceroute, Hyperglass can add ASN, organisation, prefix and IXP details using BGP.tools. Enabled traceroute enrichment also fills missing hostnames through bounded PTR lookups after the initial response. Router-provided hostnames stay unchanged. Disabled traceroute enrichment performs no additional lookups.
 
-PTR enrichment uses the system resolver for at most 32 distinct hop addresses. It allows four outstanding resolver calls per process, waits at most one second per lookup, and stops each batch after two seconds. A slow or failed lookup leaves the hostname empty. PTR work always runs in the background, including with `mode: inline`. The UI shows resolved hostnames on subsequent enrichment polls, even while other lookups are pending.
+PTR enrichment uses the system resolver for at most 32 distinct hop addresses. It allows four outstanding resolver calls per process, waits at most one second per lookup, and stops each batch after two seconds. The batch deadline includes waiting for a worker. A slow or failed lookup, or a batch that expires before a worker is free, leaves the hostname empty. PTR work always runs in the background, including with `mode: inline`. The UI shows resolved hostnames on subsequent enrichment polls, even while other lookups are pending.
 
 | Parameter                                    | Type            | Default Value | Description |
 | :------------------------------------------- | :-------------- | :------------ | :---------- |
