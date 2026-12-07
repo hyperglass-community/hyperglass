@@ -1,7 +1,7 @@
 import { Accordion, Alert, Box, chakra, Flex, HStack, useAccordionContext } from '@chakra-ui/react';
 import { motion } from 'motion/react';
 import startCase from 'lodash/startCase';
-import { forwardRef, memo, useEffect, useMemo, useState } from 'react';
+import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import isEqual from 'react-fast-compare';
 import { Else, If, Then } from 'react-if';
 import { BGPTable, Path, TextOutput, TracerouteTable } from '~/components';
@@ -326,13 +326,17 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
   }
 
   // Signal to the group that this result is done loading.
+  const hasSettled = useRef(false);
   useEffect(() => {
-    // Only set the index if it's not already set and the query is finished loading.
-    if (Array.isArray(indices) && indices.length === 0 && !isQuerying) {
-      // Only set the index if the response has data or an error.
-      if (data || isError) {
-        setValue([String(index)]);
-      }
+    // Decide once, when the query first finishes with data or an error. Deciding again
+    // would reopen a result after the user closes every open one.
+    if (hasSettled.current || isQuerying || !(data || isError)) {
+      return;
+    }
+    hasSettled.current = true;
+    // Open this result only if no other result is open yet.
+    if (Array.isArray(indices) && indices.length === 0) {
+      setValue([String(index)]);
     }
   }, [data, index, indices, isQuerying, isError, setValue]);
 

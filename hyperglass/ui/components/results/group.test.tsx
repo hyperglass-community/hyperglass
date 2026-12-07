@@ -129,6 +129,45 @@ describe('Results', () => {
     expect(link.searchParams.get('target')).toBe('65000:2');
   });
 
+  it.each([
+    ['BGP route', '__hyperglass_juniper_bgp_route__', '2001:db8::/32'],
+    ['traceroute', '__hyperglass_juniper_traceroute__', '192.0.2.1'],
+  ])(
+    'keeps every %s result closed after the last open one is closed',
+    async (_, queryType, target) => {
+      submit({ queryLocation: ['router_one', 'router_two'], queryType, queryTarget: [target] });
+      renderWithProviders(<Results />);
+      const headers = [
+        await screen.findByRole('button', { name: /Router One/ }),
+        await screen.findByRole('button', { name: /Router Two/ }),
+      ];
+      const expanded = () => headers.map(h => h.getAttribute('aria-expanded'));
+
+      // Once both have settled, the first result to settle is open, and only that one.
+      await waitFor(() => {
+        for (const h of headers) {
+          expect(h).not.toBeDisabled();
+        }
+        expect(expanded().filter(e => e === 'true')).toHaveLength(1);
+      }, IMPORT_WAIT);
+      const open = headers.find(h => h.getAttribute('aria-expanded') === 'true') as HTMLElement;
+      const closed = headers.find(h => h !== open) as HTMLElement;
+
+      await userEvent.click(open);
+
+      await waitFor(() => expect(open).toHaveAttribute('aria-expanded', 'false'));
+      // Give any effect that would reopen a result time to run.
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(expanded()).toEqual(['false', 'false']);
+
+      // Selecting a header opens only that result.
+      await userEvent.click(closed);
+
+      await waitFor(() => expect(closed).toHaveAttribute('aria-expanded', 'true'));
+      expect(open).toHaveAttribute('aria-expanded', 'false');
+    },
+  );
+
   it('links the variables the form submitted', async () => {
     submit({
       queryLocation: ['router_one'],
