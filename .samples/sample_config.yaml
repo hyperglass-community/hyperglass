@@ -565,7 +565,7 @@ web:
     width: "40%"
 
   # Image used for link previews (Open Graph): .jpg, .jpeg or .png. File must exist.
-  # Default: the Hyperglass image.
+  # Default: built from your site logo, or the Hyperglass image with the built-in logo.
   opengraph:
     image: "/etc/hyperglass/images/opengraph.png"
 

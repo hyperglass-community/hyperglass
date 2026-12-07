@@ -530,8 +530,15 @@
       "description": "Validation model for params.opengraph.",
       "properties": {
         "image": {
-          "format": "file-path",
-          "type": "string"
+          "anyOf": [
+            {
+              "format": "file-path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

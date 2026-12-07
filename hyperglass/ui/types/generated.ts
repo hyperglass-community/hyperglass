@@ -327,7 +327,7 @@ export interface Menu {
  * Validation model for params.opengraph.
  */
 export interface OpenGraph {
-  image: string;
+  image: string | null;
 }
 /**
  * Validation model for params.branding.text.

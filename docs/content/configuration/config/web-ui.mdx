@@ -227,7 +227,7 @@ web:
 
 ### OpenGraph
 
-[OpenGraph](https://ogp.me/) controls the image, title, and description shown when you share a link. Hyperglass uses [this OpenGraph image](/opengraph.jpg) by default, but you can provide your own image. The image must be a JPEG or PNG file. Hyperglass resizes it to fit 1200 by 630 pixels and serves it as a JPEG.
+[OpenGraph](https://ogp.me/) controls the image, title, and description shown when you share a link. Without `web.opengraph.image`, Hyperglass builds the image from your site logo: `web.logo.dark` on the `black` theme colour, or `web.logo.light` on the `white` theme colour when only the light logo is your own. With the built-in logos, Hyperglass uses [this OpenGraph image](/opengraph.jpg). An image you set takes priority and must be a JPEG or PNG file. Hyperglass resizes the image to fit 1200 by 630 pixels and serves it as a JPEG.
 
 | Parameter             | Type   | Default Value | Description                   |
 | :-------------------- | :----- | :------------ | :---------------------------- |

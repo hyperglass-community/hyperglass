@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Use the site logo for link previews when `web.opengraph.image` is not set. The UI build places `web.logo.dark` on the `black` theme colour, or `web.logo.light` on the `white` theme colour when only the light logo is custom, and serves a 1200 by 630 JPEG; SVG logos are rendered first. An explicit `web.opengraph.image` still takes priority, and an installation with the built-in logos keeps the built-in image. `web.opengraph.image` now defaults to `null` ([#797](https://github.com/hyperglass-community/hyperglass/issues/797)).
+
 ## 3.0.0-rc.4 - 2026-12-07
 
 RC4 restores first-start UI builds in Docker and displays traceroute hop names as reverse DNS lookups finish. It also adds multi-target queries and supports ping and traceroute on devices without a configured source address.

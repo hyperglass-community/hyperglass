@@ -407,7 +407,7 @@ Extensive customization options for the web interface appearance and behavior.
 | `web.server_lookups.aspath.global_limit` | Integer | `120` | `/api/aspath/enrich` requests per minute from all clients together. |
 | `web.custom_javascript` | Path | | Path to custom JavaScript file to load. The file must exist. |
 | `web.custom_html` | Path | | Path to custom HTML content to display. The file must exist. |
-| `web.opengraph.image` | Path | Built-in image | OpenGraph image shown when you share a link. Must be `.jpg`, `.jpeg` or `.png`. |
+| `web.opengraph.image` | Path | Site logo, else built-in image | OpenGraph image shown when you share a link. Must be `.jpg`, `.jpeg` or `.png`. When unset, the image is built from a custom `web.logo.dark`, or a custom `web.logo.light` if only that one is set. |
 
 ### DNS over HTTPS
 
@@ -1499,7 +1499,7 @@ web:
     width: "40%"
 
   # Image used for link previews (Open Graph): .jpg, .jpeg or .png. File must exist.
-  # Default: the Hyperglass image.
+  # Default: built from your site logo, or the Hyperglass image with the built-in logo.
   opengraph:
     image: "/etc/hyperglass/images/opengraph.png"
 
