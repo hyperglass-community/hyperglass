@@ -103,6 +103,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
                 <TableCell
                   as="th"
                   align={column.align}
+                  fillWidth={column.fillWidth}
                   {...column.getHeaderProps()}
                   {...column.getSortByToggleProps()}
                 >
@@ -148,6 +149,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
                     // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getCellProps()
                     <TableCell
                       align={cell.column.align}
+                      fillWidth={cell.column.fillWidth}
                       bordersVertical={[bordersVertical, i]}
                       dimText={dimText}
                       {...cell.getCellProps()}

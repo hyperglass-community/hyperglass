@@ -12,6 +12,7 @@ export interface TracerouteTableColumn {
   accessor: keyof TracerouteHop;
   align: string;
   hidden: boolean;
+  fillWidth?: boolean;
 }
 
 export type CellRenderProps<T extends object = RouteField> = {

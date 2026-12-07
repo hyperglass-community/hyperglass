@@ -7,10 +7,18 @@ interface TableCellProps extends Omit<BoxProps, 'align'> {
   bordersVertical?: [boolean, number];
   align?: 'left' | 'right' | 'center';
   dimText?: boolean;
+  /** Take the width the other columns leave, instead of an equal share. */
+  fillWidth?: boolean;
 }
 
 export const TableCell = (props: TableCellProps): JSX.Element => {
-  const { bordersVertical = [false, 0], align, dimText = false, ...rest } = props;
+  const {
+    bordersVertical = [false, 0],
+    align,
+    dimText = false,
+    fillWidth = false,
+    ...rest
+  } = props;
   const [doVerticalBorders, index] = bordersVertical;
   const borderLeftColor = useColorValue('blackAlpha.100', 'whiteAlpha.100');
   const filteredTextColor = useColorValue('filtered.400', 'filtered.500');
@@ -24,7 +32,7 @@ export const TableCell = (props: TableCellProps): JSX.Element => {
     <chakra.td
       p={4}
       m={0}
-      w="1%"
+      w={fillWidth ? 'auto' : '1%'}
       textAlign={align}
       whiteSpace="nowrap"
       color={dimText ? filteredTextColor : undefined}

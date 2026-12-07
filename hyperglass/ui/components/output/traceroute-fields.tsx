@@ -85,9 +85,21 @@ export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
     );
   }
 
+  // Sized by the cell, not a fixed width. Breaking at any character keeps the minimum width
+  // small, so the column shrinks on a narrow screen and grows to fit the full name when there
+  // is room, and the one clamped line ends at the cell edge, not at the first hyphen. The
+  // column is marked `fillWidth` in `tracerouteColumns`, so it is not held to an equal share.
   return (
     <Tooltip showArrow content={hostname} positioning={{ placement: 'top' }}>
-      <Text as="span" fontSize="sm" fontFamily="mono" lineClamp={1} maxW="350px" {...rest}>
+      <Text
+        as="span"
+        fontSize="sm"
+        fontFamily="mono"
+        lineClamp={1}
+        wordBreak="break-all"
+        minW="20ch"
+        {...rest}
+      >
         {hostname}
       </Text>
     </Tooltip>

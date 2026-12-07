@@ -61,7 +61,14 @@ export function tracerouteColumns(text: Config['web']['text']): TracerouteTableC
   return [
     { Header: text.tracerouteHop, accessor: 'hop_number', align: 'center', hidden: false },
     { Header: text.tracerouteIpAddress, accessor: 'ip_address', align: 'left', hidden: false },
-    { Header: text.tracerouteHostname, accessor: 'hostname', align: 'left', hidden: false },
+    {
+      Header: text.tracerouteHostname,
+      accessor: 'hostname',
+      align: 'left',
+      hidden: false,
+      // The only column whose text can be cut short: it gets the room the others leave.
+      fillWidth: true,
+    },
     { Header: text.tracerouteAsn, accessor: 'asn', align: 'center', hidden: false },
     { Header: text.tracerouteLoss, accessor: 'loss_pct', align: 'center', hidden: false },
     { Header: text.tracerouteSent, accessor: 'sent_count', align: 'center', hidden: false },

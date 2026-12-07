@@ -100,6 +100,8 @@ declare module 'react-table' {
       UseResizeColumnsColumnOptions<D>,
       UseSortByColumnOptions<D> {
     align?: 'left' | 'right' | 'center';
+    /** Take the width the other columns leave, instead of an equal share. */
+    fillWidth?: boolean;
   }
 
   export interface ColumnInstance<D extends object = {}>
