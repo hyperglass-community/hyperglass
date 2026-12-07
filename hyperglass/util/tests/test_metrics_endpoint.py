@@ -531,7 +531,7 @@ def test_redis_outage_counted(metrics_client, monkeypatch, where, labels, error)
     if where == "state_hook":
         monkeypatch.setattr(HyperglassState, "ensure_ready", unreachable_hook)
     else:
-        monkeypatch.setattr(RedisManager, "get_map", unreachable)
+        monkeypatch.setattr(RedisManager, "get_map_items", unreachable)
     errors = sample("hyperglass_queries_total", **labels, status="error")
     reason = sample("hyperglass_query_errors_total", **labels, reason="service_unavailable")
 

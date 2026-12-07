@@ -124,6 +124,11 @@ class RedisManager:
             return pickle.loads(value)  # noqa
         return None
 
+    def get_map_items(self, key: str, *items: str) -> tuple[t.Any, ...]:
+        """Read decoded hash fields in one Redis operation."""
+        values = self.instance.hmget(self.key(key), items)
+        return tuple(pickle.loads(value) if isinstance(value, bytes) else None for value in values)  # noqa: S301
+
     def set_map_item(self, key: str, item: str, value: t.Any) -> None:
         """Add a value to a hash map (dict)."""
         name = self.key(key)

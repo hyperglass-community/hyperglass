@@ -187,13 +187,16 @@ async def query_enrichment(query_id: str) -> dict:
     from hyperglass.state import use_state
 
     cache = use_state("redis")
-    output = cache.get_map(query_id, "output")
+    output, status, generation = cache.get_map_items(
+        query_id, "output", "enrichment_status", "enrichment_generation"
+    )
     if output is None:
         return {"status": "not_found"}
 
     return {
-        "status": cache.get_map(query_id, "enrichment_status") or "complete",
+        "status": status or "complete",
         "output": output,
+        **({"enrichment_generation": generation} if generation is not None else {}),
     }
 
 
@@ -376,8 +379,11 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
     _log.info("Starting query execution")
 
-    cache_response = cache.get_map(cache_key, "output")
-    cached_enrichment_status = cache.get_map(cache_key, "enrichment_status")
+    cache_response, cached_enrichment_status, cached_generation, cached_timestamp = (
+        cache.get_map_items(
+            cache_key, "output", "enrichment_status", "enrichment_generation", "timestamp"
+        )
+    )
     if (
         cache_response
         and cached_enrichment_status is None
@@ -412,8 +418,9 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
         cached = True
         runtime = 0
-        timestamp = cache.get_map(cache_key, "timestamp")
+        timestamp = cached_timestamp
         enrichment_status = cached_enrichment_status or "complete"
+        enrichment_generation = cached_generation
 
     elif not cache_response:
         _log.bind(cache_key=cache_key).debug("Cache miss")
@@ -464,8 +471,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
             pipeline.set_map_item(cache_key, "output", raw_output)
             pipeline.set_map_item(cache_key, "timestamp", timestamp)
             pipeline.set_map_item(cache_key, "enrichment_status", enrichment_status)
-            if enrichment_generation is not None:
-                pipeline.set_map_item(cache_key, "enrichment_generation", enrichment_generation)
+            pipeline.set_map_item(cache_key, "enrichment_generation", enrichment_generation)
             _cache_share_fields(
                 pipeline,
                 cache_key,
@@ -478,8 +484,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
         _log.bind(cache_timeout=params.cache.timeout).debug("Response cached")
 
-    # If it does, return the cached entry
-    cache_response = cache.get_map(cache_key, "output")
+        cache_response = raw_output
 
     json_output = is_type(cache_response, t.Dict)
     response_format = "text/plain"
@@ -496,6 +501,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         "timestamp": timestamp,
         "format": response_format,
         "enrichment": enrichment_status,
+        **({"enrichment_generation": enrichment_generation} if enrichment_generation else {}),
         "refresh_in": refresh.refresh_in(),
         "random": data.random(),
         "level": "success",

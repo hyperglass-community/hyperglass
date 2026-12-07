@@ -3,7 +3,9 @@
 # Standard Library
 import json
 import typing as t
+import asyncio
 from datetime import datetime
+from contextlib import contextmanager
 
 # Third Party
 from httpx import Headers
@@ -70,6 +72,28 @@ async def send_webhook(
         )
 
 
+@contextmanager
+def _coalesce_progress(publish: t.Callable[[], None]):
+    """Group nearby progress updates and discard a queued update on exit."""
+    progress: asyncio.TimerHandle | None = None
+
+    def flush() -> None:
+        nonlocal progress
+        progress = None
+        publish()
+
+    def schedule() -> None:
+        nonlocal progress
+        if progress is None:
+            progress = asyncio.get_running_loop().call_later(0.25, flush)
+
+    try:
+        yield schedule
+    finally:
+        if progress is not None:
+            progress.cancel()
+
+
 async def enrich_query_output(
     output: t.Any, cache: t.Any, cache_key: str, generation: str, *, hostnames_only: bool = False
 ) -> None:
@@ -78,6 +102,24 @@ async def enrich_query_output(
     from hyperglass.models.data.bgp_route import BGPRouteTable
     from hyperglass.models.data.traceroute import TracerouteResult
 
+    def publish(status: str) -> None:
+        try:
+            updated = cache.set_map_items_if(
+                cache_key,
+                expected_item="enrichment_generation",
+                expected_value=generation,
+                values={
+                    "output": json.loads(output.export_json()),
+                    "enrichment_status": status,
+                },
+            )
+            if not updated:
+                log.bind(cache_key=cache_key).debug(
+                    "Discarded stale asynchronous enrichment result"
+                )
+        except Exception:
+            log.exception("Failed to update asynchronously enriched query output")
+
     status = "complete"
     try:
         if isinstance(output, BGPRouteTable):
@@ -85,32 +127,18 @@ async def enrich_query_output(
             await output.enrich_with_ip_enrichment()
         elif isinstance(output, TracerouteResult):
             # Project
+            from hyperglass.external.reverse_dns import enrich_hostnames
             from hyperglass.plugins._builtin.traceroute_ip_enrichment import (
                 ZTracerouteIpEnrichment,
             )
 
-            if hostnames_only:
-                # Project
-                from hyperglass.external.reverse_dns import enrich_hostnames
-
-                await enrich_hostnames(output)
-            else:
-                await ZTracerouteIpEnrichment().enrich(output)
+            with _coalesce_progress(lambda: publish("pending")) as schedule_progress:
+                if not hostnames_only:
+                    await ZTracerouteIpEnrichment().enrich(output, include_hostnames=False)
+                    schedule_progress()
+                await enrich_hostnames(output, on_progress=schedule_progress)
     except Exception:
         status = "failed"
         log.exception("Failed to asynchronously enrich query output")
 
-    try:
-        updated = cache.set_map_items_if(
-            cache_key,
-            expected_item="enrichment_generation",
-            expected_value=generation,
-            values={
-                "output": json.loads(output.export_json()),
-                "enrichment_status": status,
-            },
-        )
-        if not updated:
-            log.bind(cache_key=cache_key).debug("Discarded stale asynchronous enrichment result")
-    except Exception:
-        log.exception("Failed to update asynchronously enriched query output")
+    publish(status)

@@ -5,7 +5,7 @@ import type {
   UseQueryOptions,
 } from '@tanstack/react-query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useConfig } from '~/context';
 import type { FormQuery } from '~/types';
 import { fetchWithTimeout } from '~/util';
@@ -103,6 +103,11 @@ export function useLGQuery(
   };
 
   const queryClient = useQueryClient();
+  const { queryLocation, queryTarget, queryType, queryVariables } = query;
+  const pollKey = useMemo<LGQueryKey>(
+    () => ['/api/query', { queryLocation, queryTarget, queryType, queryVariables }],
+    [queryLocation, queryTarget, queryType, queryVariables],
+  );
   const result = useQuery<
     QueryResponse,
     Response | QueryResponse | Error,
@@ -132,6 +137,7 @@ export function useLGQuery(
   useEffect(() => {
     const resultData = result.data;
     const enrichmentId = resultData?.id;
+    const generation = resultData?.enrichment_generation;
     if (!resultData || !enrichmentId || resultData.enrichment !== 'pending') {
       return undefined;
     }
@@ -165,19 +171,27 @@ export function useLGQuery(
         const update = (await response.json()) as {
           status: QueryResponse['enrichment'] | 'not_found';
           output?: QueryResponse['output'];
+          enrichment_generation?: QueryResponse['enrichment_generation'];
         };
         if (update.status === 'not_found') {
           window.clearInterval(interval);
           return;
         }
-        if (update.status === 'pending') {
+        if (
+          controller.signal.aborted ||
+          (update.status === 'pending' && update.output === undefined)
+        ) {
           return;
         }
         const enrichment = update.status;
 
-        const queryKey: LGQueryKey = ['/api/query', query];
-        const current = queryClient.getQueryData<QueryResponse>(queryKey);
-        if (!current) {
+        const current = queryClient.getQueryData<QueryResponse>(pollKey);
+        if (
+          !current ||
+          current.id !== enrichmentId ||
+          current.enrichment_generation !== generation ||
+          (update.enrichment_generation ?? null) !== (generation ?? null)
+        ) {
           return;
         }
         const updated = {
@@ -186,10 +200,12 @@ export function useLGQuery(
           ...(update.output === undefined ? {} : { output: update.output }),
         };
         // Keep the time the response arrived: the cooldown of `refreshAt` counts from it.
-        queryClient.setQueryData<QueryResponse>(queryKey, updated, {
-          updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt,
+        queryClient.setQueryData<QueryResponse>(pollKey, updated, {
+          updatedAt: queryClient.getQueryState(pollKey)?.dataUpdatedAt,
         });
-        useFormState.getState().addResponse(query.queryLocation, updated);
+        if (queryClient.getQueryData(pollKey) !== current) {
+          useFormState.getState().addResponse(queryLocation, updated);
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error('Failed to poll query enrichment', error);
@@ -205,7 +221,14 @@ export function useLGQuery(
       controller.abort();
       window.clearInterval(interval);
     };
-  }, [query, queryClient, result.data?.enrichment, result.data?.id]);
+  }, [
+    pollKey,
+    queryLocation,
+    queryClient,
+    result.data?.enrichment,
+    result.data?.id,
+    result.data?.enrichment_generation,
+  ]);
 
   const { refetch } = result;
   const refreshEnabled = cache.refresh.enable;
