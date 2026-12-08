@@ -401,6 +401,14 @@ async def build_ui(app_path: Path, ui_path: t.Optional[Path] = None):
     return messages
 
 
+def _pillow_color(color: t.Any) -> t.Any:
+    """Return a colour Pillow accepts."""
+    # Theme colours are Pydantic `Color` objects, which Pillow does not accept.
+    if hasattr(color, "as_hex"):
+        return color.as_hex()
+    return color
+
+
 def generate_opengraph(
     image_path: Path,
     max_width: int,
@@ -437,11 +445,12 @@ def generate_opengraph(
             src.thumbnail((max_width, max_height))
 
         # Only impose a background image if the original image has
-        # alpha/transparency channels
-        if src.mode in ("RGBA", "LA"):
+        # alpha/transparency channels, palette transparency included
+        if src.has_transparency_data:
             log.debug("Opengraph image has transparency, converting...")
-            background = Image.new("RGB", (max_width, max_height), background_color)
-            background.paste(src, box=center_point(background, src))
+            src = src.convert("RGBA")
+            background = Image.new("RGB", (max_width, max_height), _pillow_color(background_color))
+            background.paste(src, box=center_point(background, src), mask=src)
             dst = background
         else:
             dst = src
@@ -499,9 +508,7 @@ def generate_opengraph_from_logo(
     from PIL import Image
 
     dst_path = target_path / "opengraph.jpg"
-    # Theme colours are Pydantic `Color` objects, which Pillow does not accept.
-    if hasattr(background_color, "as_hex"):
-        background_color = background_color.as_hex()
+    background_color = _pillow_color(background_color)
 
     # Read the logo from its own path. Copying it into `target_path` could
     # overwrite, then delete, a logo that `migrate_images` wrote there.
