@@ -6,9 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-## 3.0.0-rc.5 - 2026-12-08
+## 3.0.0-rc.5 - 2026-12-09
 
-RC5 fixes the UI defects found in RC4: result panels that opened again, the footer and its icons changing after the page loads, shortened traceroute hostnames and off-centre saved-result actions. Link previews now use the site logo by default. The newest image of `main` is also published under the `main` tag.
+RC5 fixes the UI defects found in RC4: result panels that opened again, the footer and its icons changing after the page loads, shortened traceroute hostnames and off-centre saved-result actions. Link previews now use the site logo by default. The device API now lists each location's query types, and the newest image of `main` is also published under the `main` tag.
 
 ### Added
 
