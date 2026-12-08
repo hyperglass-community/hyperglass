@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - Publish the image of the newest commit on `main` as `ghcr.io/hyperglass-community/hyperglass:main` as well as `sha-<commit>`. The tag moves with every push to `main` that publishes an image, and has the same digest and attestations as that commit's `sha-<commit>` image. Like `sha-<commit>` images, it is not a release ([#810](https://github.com/hyperglass-community/hyperglass/issues/810)).
+- List each location's query types in `GET /api/devices` and `GET /api/devices/{id}`. Each device has a `directives` list, and each entry has the `id` that `POST /api/query` takes as `queryType`, with the query type's name, description, field type, `multiple`, select `options` and `variables`. Before, no API route returned the IDs, so an API client had to read them from the UI. The upgrade notes said `/api/devices` and `/api/queries` returned them, and that a query type name was accepted; neither was true ([#812](https://github.com/hyperglass-community/hyperglass/issues/812)).
 
 ### Changed
 

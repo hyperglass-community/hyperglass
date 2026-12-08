@@ -29,7 +29,7 @@ from ..main import MultiModel, HyperglassModel, HyperglassModelWithId
 from ..util import check_legacy_fields
 from .proxy import Proxy
 from ..fields import SupportedDriver
-from ..directive import OPTIONAL_SOURCE_ATTRS, Directive, Directives, version_tuple
+from ..directive import OPTIONAL_SOURCE_ATTRS, Directive, Directives, APIDirective, version_tuple
 from .credential import Credential
 from .http_client import HttpConfiguration
 
@@ -40,6 +40,7 @@ class APIDevice(t.TypedDict):
     id: str
     name: str
     group: t.Union[str, None]
+    directives: t.List[APIDirective]
 
 
 class DirectiveOptions(HyperglassModel, extra="ignore"):
@@ -210,6 +211,7 @@ class Device(HyperglassModelWithId, extra="allow"):
             "id": self.id,
             "name": self.name,
             "group": self.group,
+            "directives": [directive.export_api() for directive in self.directives],
         }
 
     @property

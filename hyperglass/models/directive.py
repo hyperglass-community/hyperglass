@@ -59,6 +59,35 @@ class Text(Input):
     validation: t.Optional[str] = None
 
 
+class APIOption(t.TypedDict):
+    """A select option or an allowed variable value, in the API."""
+
+    name: t.Optional[str]
+    description: t.Optional[str]
+    value: str
+
+
+class APIVariable(t.TypedDict):
+    """A variable a query can set, in the API."""
+
+    id: str
+    name: str
+    required: bool
+    options: t.List[APIOption]
+
+
+class APIDirective(t.TypedDict):
+    """A query type a device offers, in the API."""
+
+    id: str
+    name: str
+    description: str
+    field_type: t.Optional[t.Literal["text", "select"]]
+    multiple: bool
+    options: t.Optional[t.List[APIOption]]
+    variables: t.List[APIVariable]
+
+
 class Option(HyperglassModel):
     """Select option model."""
 
@@ -709,6 +738,38 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
             return [str(f) for f in matching_plugins]
         return []
 
+    def export_variables(self: "Directive") -> t.List[t.Dict[str, t.Any]]:
+        """Export the variables a query can set, with their allowed values."""
+        return [
+            {
+                "id": name,
+                "name": variable.name or name,
+                "required": variable.required,
+                "options": [item.export_dict() for item in variable.items],
+            }
+            for name, variable in self.variables.items()
+        ]
+
+    def export_api(self: "Directive") -> "APIDirective":
+        """Export the fields an API client needs to send this directive as a query type.
+
+        The same directives reach the UI through `frontend()`. This leaves out the `info`
+        help text, which is read from a file, and the UI-only `groups` and `retain`.
+        """
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.field.description if self.field is not None else "",
+            "field_type": self.field_type,
+            "multiple": self.multiple,
+            "options": (
+                [o.export_dict() for o in self.field.options if o is not None]
+                if self.field is not None and self.field.is_select
+                else None
+            ),
+            "variables": self.export_variables(),
+        }
+
     def frontend(self: "Directive") -> t.Dict[str, t.Any]:
         """Prepare a representation of the directive for the UI."""
 
@@ -730,15 +791,7 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
         if self.field is not None and self.field.is_select:
             value["options"] = [o.export_dict() for o in self.field.options if o is not None]
 
-        value["variables"] = [
-            {
-                "id": name,
-                "name": variable.name or name,
-                "required": variable.required,
-                "options": [item.export_dict() for item in variable.items],
-            }
-            for name, variable in self.variables.items()
-        ]
+        value["variables"] = self.export_variables()
 
         return value
 
