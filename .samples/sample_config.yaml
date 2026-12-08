@@ -181,7 +181,7 @@ docs:
   devices:
     title: "Devices"
     summary: "Devices List"
-    description: "List of all devices and locations, with identifiers, display names, networks and VRFs."
+    description: "List of all devices and locations, with identifiers, display names, groups and query types."
   queries:
     title: "Supported Queries"
     summary: "Query Types"

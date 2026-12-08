@@ -64,7 +64,7 @@ class Docs(HyperglassModel):
     )
     devices: EndpointConfig = EndpointConfig(
         title="Devices",
-        description="List of all devices/locations with associated identifiers, display names, networks, & VRFs.",
+        description="List of all devices/locations with their identifiers, display names, groups and query types.",
         summary="Devices List",
     )
     queries: EndpointConfig = EndpointConfig(

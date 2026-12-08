@@ -100,3 +100,44 @@ def test_other_not_found_errors_keep_400(client, state):
         },
     )
     assert response.status_code == 400
+
+
+def test_device_routes_list_directive_ids(client, state):
+    """Both device routes list the query type ids a device offers (#812)."""
+    device = state.devices["test"]
+
+    listed = client.get("/api/devices").json()
+    single = client.get("/api/devices/test").json()
+
+    assert listed == [single]
+    assert [d["id"] for d in single["directives"]] == device.directive_ids
+    assert all(device.has_directives(d["id"]) for d in single["directives"])
+
+
+def test_openapi_schema_describes_directives(state):
+    # Third Party
+    from litestar import Litestar
+    from litestar.openapi import OpenAPIConfig
+
+    # Project
+    from hyperglass.api import routes
+
+    # The app serves its schema only with docs.enable, so build one from the handlers.
+    app = Litestar(
+        [routes.device, routes.devices], openapi_config=OpenAPIConfig(title="t", version="1")
+    )
+    schemas = app.openapi_schema.to_schema()["components"]["schemas"]
+
+    def schema(suffix):
+        return next(value for name, value in schemas.items() if name.endswith(suffix))
+
+    assert "directives" in schema("APIDevice")["required"]
+    assert set(schema("APIDirective")["required"]) == {
+        "id",
+        "name",
+        "description",
+        "field_type",
+        "multiple",
+        "options",
+        "variables",
+    }
