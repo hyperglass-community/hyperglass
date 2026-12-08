@@ -8,7 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## 3.0.0-rc.5 - 2026-12-08
 
-RC5 fixes the UI defects found in RC4: result panels that opened again, the footer and its icons changing after the page loads, shortened traceroute hostnames and off-centre saved-result actions. Link previews now use the site logo by default.
+RC5 fixes the UI defects found in RC4: result panels that opened again, the footer and its icons changing after the page loads, shortened traceroute hostnames and off-centre saved-result actions. Link previews now use the site logo by default. The newest image of `main` is also published under the `main` tag.
+
+### Added
+
+- Publish the image of the newest commit on `main` as `ghcr.io/hyperglass-community/hyperglass:main` as well as `sha-<commit>`. The tag moves with every push to `main` that publishes an image, and has the same digest and attestations as that commit's `sha-<commit>` image. Like `sha-<commit>` images, it is not a release ([#810](https://github.com/hyperglass-community/hyperglass/issues/810)).
 
 ### Changed
 
