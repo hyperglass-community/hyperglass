@@ -6,15 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## 3.0.0-rc.5 - 2026-12-08
+
+RC5 fixes the UI defects found in RC4: result panels that opened again, the footer and its icons changing after the page loads, shortened traceroute hostnames and off-centre saved-result actions. Link previews now use the site logo by default.
+
 ### Changed
 
 - Use the site logo for link previews when `web.opengraph.image` is not set. **Behaviour change:** a site with its own logo and no `web.opengraph.image` now shows that logo in link previews after the next UI build, instead of the built-in Hyperglass image; set `web.opengraph.image` to choose another image. The UI build places `web.logo.dark` on the `black` theme colour, or `web.logo.light` on the `white` theme colour when only the light logo is custom, and serves a 1200 by 630 JPEG; SVG logos are rendered first. An explicit `web.opengraph.image` still takes priority, and an installation with the built-in logos keeps the built-in image. `web.opengraph.image` now defaults to `null` ([#797](https://github.com/hyperglass-community/hyperglass/issues/797)).
 
 ### Fixed
 
+- Keep every result panel closed after you close the last open one. Before, another finished result opened without a click. A result still opens by itself when it is the first of a query to finish and no other result is open. **Behaviour change:** a requery with every panel closed no longer opens a panel ([#794](https://github.com/hyperglass-community/hyperglass/issues/794)).
+- Centre **Run again** and **New target** beneath the logo on a saved result. Before, a saved timestamp wider than **Back** pushed the two buttons left of the centre. On a narrow screen the buttons are on their own row below **Back** and the timestamp ([#795](https://github.com/hyperglass-community/hyperglass/issues/795)).
+- Show a traceroute hostname in full when the Hostname column has room for it, and shorten it only where it would overflow. Before, a hostname was cut at 350 pixels or at its first hyphen while part of the column stayed empty. The Hostname column now takes the width that the other columns do not use ([#796](https://github.com/hyperglass-community/hyperglass/issues/796)).
+- Show the footer's desktop layout at first paint. Before, a desktop browser showed the mobile layout, with smaller buttons and no space between the left and right items, until the page finished loading ([#798](https://github.com/hyperglass-community/hyperglass/issues/798)).
 - Show the footer icons at first paint: the external-link icons, the credit icon and the colour mode icon are now in the prerendered page instead of loading after it, so the footer's buttons keep their size and the right-hand items no longer move when the page loads ([#804](https://github.com/hyperglass-community/hyperglass/issues/804)).
 - Build the UI when `web.opengraph.image` is an image with transparency, such as a PNG with an alpha channel or a palette PNG with a transparent colour. The build no longer stops with `TypeError: color must be int or tuple`; it centres the image on the `black` theme colour, shows that colour through the transparent areas, and serves a 1200 by 630 JPEG. An opaque palette PNG, as PNG optimisers write, no longer stops the build with `OSError: cannot write mode P as JPEG` ([#805](https://github.com/hyperglass-community/hyperglass/issues/805)).
-
 
 ## 3.0.0-rc.4 - 2026-12-07
 
