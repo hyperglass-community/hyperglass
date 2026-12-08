@@ -286,10 +286,10 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Only main builds an image to publish: a push to main publishes an
-      # immutable `sha-<commit>` tag, and never `latest`. A version tag builds
-      # nothing here: the release-image and promote jobs give the tested main
-      # image of the tagged commit its version tags. Pull requests build and
-      # scan the image only.
+      # immutable `sha-<commit>` tag, and never `latest`. The publish job then
+      # moves `main` to that image. A version tag builds nothing here: the
+      # release-image and promote jobs give the tested main image of the tagged
+      # commit its version tags. Pull requests build and scan the image only.
       # A release promotes this image unchanged, so its version label must be
       # right when it is built: the version the source declares, in the release
       # form that version.py writes to package.json and that tags use
@@ -504,13 +504,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Pinned like the image job: `--prefer-index=false` and the inspect output
+      # depend on the buildx version, so do not rely on the runner's copy.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
       - name: Publish scanned image
         env:
           IMAGE_TAGS: ${{ needs.image.outputs.tags }}
           EXPECTED_IMAGE_ID: ${{ needs.image.outputs.image-id }}
         run: |
-          # Defence in depth: main publishes `sha-<commit>` only. Version tags and
-          # `latest` come from the promote job.
+          # Defence in depth: these tags are `sha-<commit>` only. `main` moves in
+          # its own step below, after the attestations. Version tags and `latest`
+          # come from the promote job.
           if grep -qvE ':sha-[0-9a-f]{40}$' <<< "$IMAGE_TAGS"; then
             echo "::error::Refusing to publish a tag other than sha-<commit> from $GITHUB_REF."
             exit 1
@@ -561,6 +567,44 @@ jobs:
           sbom-path: ${{ runner.temp }}/sbom.spdx.json
           push-to-registry: true
           create-storage-record: false
+
+      # `main` names the image of the newest commit on main that published one.
+      # It moves only after the image is attested, and only forward: a re-run of
+      # an older main run leaves it on the newer image. The commit `main` points
+      # to is read from the image's revision label; a `main` without one stops
+      # the step rather than move without the check. If a force-push removes
+      # that commit from main, the compare fails or reports `diverged`, and
+      # `main` stays put until someone deletes the tag.
+      # `--prefer-index=false` tags the attested digest itself, as the promote
+      # job does: without it, imagetools wraps the manifest in a new index.
+      - name: Move the main tag
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if output=$(docker buildx imagetools inspect "$IMAGE:main" --format '{{json .Image}}' 2>&1); then
+            current=$(jq -r '.config.Labels["org.opencontainers.image.revision"] // empty' <<< "$output")
+            if ! [[ "$current" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::$IMAGE:main has no commit in its revision label ('${current:-none}'), so it cannot be moved forward safely."
+              exit 1
+            fi
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...$GITHUB_SHA" --jq .status)
+            if [ "$status" != ahead ] && [ "$status" != identical ]; then
+              echo "::notice::$IMAGE:main stays on $current: $GITHUB_SHA is not ahead of it ($status)."
+              exit 0
+            fi
+          elif ! grep -q ': not found' <<< "$output"; then
+            echo "::error::Could not read $IMAGE:main: $output"
+            exit 1
+          fi
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:main" "$IMAGE@$DIGEST"
+          actual=$(docker buildx imagetools inspect "$IMAGE:main" --format '{{json .Manifest}}' | jq -r .digest)
+          if [ "$actual" != "$DIGEST" ]; then
+            echo "::error::$IMAGE:main resolves to $actual, expected $DIGEST."
+            exit 1
+          fi
+          echo "$IMAGE:main -> $DIGEST" >> "$GITHUB_STEP_SUMMARY"
 
   # A version tag releases the image that main already built, scanned, attested
   # and published as `sha-<commit>`, rather than building a new one. Builds are
