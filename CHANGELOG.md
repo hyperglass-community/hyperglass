@@ -12,7 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Fixed
 
-- Build the UI when `web.opengraph.image` is an image with transparency, such as a PNG with an alpha channel or a palette PNG with a transparent colour. The build no longer stops with `TypeError: color must be int or tuple`; it centres the image on the `black` theme colour, shows that colour through the transparent areas, and serves a 1200 by 630 JPEG ([#805](https://github.com/hyperglass-community/hyperglass/issues/805)).
+- Show the footer icons at first paint: the external-link icons, the credit icon and the colour mode icon are now in the prerendered page instead of loading after it, so the footer's buttons keep their size and the right-hand items no longer move when the page loads ([#804](https://github.com/hyperglass-community/hyperglass/issues/804)).
+- Build the UI when `web.opengraph.image` is an image with transparency, such as a PNG with an alpha channel or a palette PNG with a transparent colour. The build no longer stops with `TypeError: color must be int or tuple`; it centres the image on the `black` theme colour, shows that colour through the transparent areas, and serves a 1200 by 630 JPEG. An opaque palette PNG, as PNG optimisers write, no longer stops the build with `OSError: cannot write mode P as JPEG` ([#805](https://github.com/hyperglass-community/hyperglass/issues/805)).
+
 
 ## 3.0.0-rc.4 - 2026-12-07
 

@@ -178,6 +178,26 @@ def test_write_opengraph_unreadable_logo_uses_builtin(tmp_path: Path) -> None:
     assert dark.exists()
 
 
+def test_write_opengraph_opaque_palette_explicit_image(tmp_path: Path) -> None:
+    """An opaque palette image, as PNG optimisers write, is saved as JPEG (#805)."""
+    og = tmp_path / "og.png"
+    with Image.new("RGB", (1200, 630), (255, 0, 0)) as image:
+        image.convert("P").save(og)
+    with Image.open(og) as image:
+        assert image.mode == "P" and not image.has_transparency_data
+    images = tmp_path / "images"
+    images.mkdir()
+
+    assert write_opengraph(_ui_web({"opengraph": {"image": str(og)}}), images)
+
+    with Image.open(images / "opengraph.jpg") as image:
+        assert image.format == "JPEG"
+        assert image.size == (1200, 630)
+        red, green, blue = image.convert("RGB").getpixel((600, 315))
+        assert red > 240 and green < 15 and blue < 15
+    assert og.exists()
+
+
 @pytest.mark.parametrize(
     ("name", "mode", "size"),
     (

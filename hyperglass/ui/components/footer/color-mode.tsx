@@ -1,7 +1,8 @@
-import { Button } from '@chakra-ui/react';
+import { Button, Icon } from '@chakra-ui/react';
 import { forwardRef } from 'react';
+import { HiMoon, HiSun } from 'react-icons/hi';
 import { Case, Switch } from 'react-if';
-import { DynamicIcon, Tooltip } from '~/elements';
+import { Tooltip } from '~/elements';
 import { useColorMode, useColorValue, useOpposingColor } from '~/hooks';
 
 import type { ButtonProps, IconProps } from '@chakra-ui/react';
@@ -40,10 +41,10 @@ export const ColorModeToggle = forwardRef<HTMLButtonElement, ColorModeToggleProp
         >
           <Switch>
             <Case condition={colorMode === 'light'}>
-              <DynamicIcon icon={{ hi: 'HiMoon' }} boxSize={size} />
+              <Icon as={HiMoon} boxSize={size} />
             </Case>
             <Case condition={colorMode === 'dark'}>
-              <DynamicIcon icon={{ hi: 'HiSun' }} boxSize={size} />
+              <Icon as={HiSun} boxSize={size} />
             </Case>
           </Switch>
         </Button>

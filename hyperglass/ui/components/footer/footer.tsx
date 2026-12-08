@@ -1,7 +1,8 @@
-import { Flex, HStack } from '@chakra-ui/react';
+import { Flex, HStack, Icon } from '@chakra-ui/react';
 import { useMemo } from 'react';
+import { FiCode } from 'react-icons/fi';
+import { GoLinkExternal } from 'react-icons/go';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
 import { useColorValue } from '~/hooks';
 import { isLink, isMenu } from '~/types';
 import { FooterButton } from './button';
@@ -26,7 +27,7 @@ function buildItems(links: Link[], menus: Menu[]): [MenuItems, MenuItems] {
 const LinkOnSide = (props: { item: ArrayElement<MenuItems>; side: 'left' | 'right' }) => {
   const { item, side } = props;
   if (isLink(item)) {
-    const icon = item.showIcon ? <DynamicIcon icon={{ go: 'GoLinkExternal' }} /> : undefined;
+    const icon = item.showIcon ? <Icon as={GoLinkExternal} /> : undefined;
     return <FooterLink key={item.title} href={item.url} title={item.title} icon={icon} />;
   }
   if (isMenu(item)) {
@@ -41,7 +42,8 @@ export const Footer = (): JSX.Element => {
   const footerColor = useColorValue('black', 'white');
 
   // Breakpoint choices are CSS media queries, not JS: the prerendered page is the first
-  // paint, and it has no viewport to read.
+  // paint, and it has no viewport to read. The icons are imported, not loaded by name, so
+  // that the prerendered page has them too.
   const size = { base: 4, lg: 6 };
 
   const [left, right] = useMemo(() => buildItems(web.links, web.menus), [web.links, web.menus]);
@@ -79,7 +81,7 @@ export const Footer = (): JSX.Element => {
           key="credit"
           side="right"
           content={content.credit}
-          title={<DynamicIcon icon={{ fi: 'FiCode' }} boxSize={size} />}
+          title={<Icon as={FiCode} boxSize={size} />}
         />
       )}
 

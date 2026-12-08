@@ -452,8 +452,11 @@ def generate_opengraph(
             background = Image.new("RGB", (max_width, max_height), _pillow_color(background_color))
             background.paste(src, box=center_point(background, src), mask=src)
             dst = background
-        else:
+        elif src.mode in ("RGB", "L"):
             dst = src
+        else:
+            # JPEG cannot hold other modes, such as the palette of an optimised PNG.
+            dst = src.convert("RGB")
 
         # Save new image to derived target path
         dst.save(dst_path)

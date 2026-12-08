@@ -2,8 +2,8 @@ import { ChakraProvider } from '@chakra-ui/react';
 import { act, render } from '@testing-library/react';
 // @ts-expect-error: the UI has no `@types/react-dom`, so `react-dom/server` is untyped.
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { testConfig } from '~/__tests__/render';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { makeConfig } from '~/__tests__/render';
 import { HyperglassContext } from '~/context';
 import { makeSystem } from '~/util';
 import { Footer } from './footer';
@@ -14,10 +14,32 @@ import { Footer } from './footer';
 
 const { matchMedia } = window;
 
+// The fixture's one link is on the left; add one on the right, as in the issue.
+const config = makeConfig({
+  web: {
+    links: [
+      {
+        title: 'PeeringDB',
+        url: 'https://www.peeringdb.com',
+        side: 'left',
+        order: 0,
+        showIcon: true,
+      },
+      {
+        title: 'Status',
+        url: 'https://status.example.com',
+        side: 'right',
+        order: 1,
+        showIcon: true,
+      },
+    ],
+  },
+});
+
 function tree(): JSX.Element {
   return (
-    <HyperglassContext.Provider value={testConfig}>
-      <ChakraProvider value={makeSystem(testConfig.web.theme)}>
+    <HyperglassContext.Provider value={config}>
+      <ChakraProvider value={makeSystem(config.web.theme)}>
         <Footer />
       </ChakraProvider>
     </HyperglassContext.Provider>
@@ -42,16 +64,46 @@ function setViewport(width: number): void {
   };
 }
 
-/** The footer's items, each as its tag and classes, which carry its size and display. */
-function layout(container: HTMLElement): string[] {
+/** The rendered footer, or an error if there is none. */
+function footerOf(container: HTMLElement): HTMLElement {
   const footer = container.querySelector('footer');
   if (footer === null) {
     throw new Error('no footer rendered');
   }
-  return Array.from(footer.children)
-    .filter(child => child.tagName !== 'STYLE')
-    .map(child => `${child.tagName} ${child.getAttribute('class') ?? ''}`);
+  return footer;
 }
+
+/**
+ * The footer's items and everything inside them, such as their icons, each as its depth,
+ * tag and classes, which carry its size and display.
+ */
+function layout(container: HTMLElement): string[] {
+  const walk = (element: Element, depth: number): string[] =>
+    Array.from(element.children)
+      .filter(child => child.tagName !== 'STYLE')
+      .flatMap(child => [
+        `${depth} ${child.tagName} ${child.getAttribute('class') ?? ''}`,
+        ...walk(child, depth + 1),
+      ]);
+  return walk(footerOf(container), 0);
+}
+
+/** The footer prerendered as the UI build does, with no viewport and no JavaScript. */
+function prerender(): HTMLElement {
+  const container = document.createElement('div');
+  // Chakra's `useLayoutEffect` calls warn when rendered on the server; silence them.
+  const serverWarnings = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  container.innerHTML = renderToString(tree());
+  serverWarnings.mockRestore();
+  document.body.appendChild(container);
+  return container;
+}
+
+// Load the footer's icon families first, so that an icon that would only appear after
+// hydration appears within the test, whichever test runs first.
+beforeAll(async () => {
+  await Promise.all([import('react-icons/fi'), import('react-icons/go'), import('react-icons/hi')]);
+});
 
 afterEach(() => {
   window.matchMedia = matchMedia;
@@ -60,16 +112,25 @@ afterEach(() => {
 });
 
 describe('Footer', () => {
+  it('prerenders its icons', () => {
+    const footer = footerOf(prerender());
+    const links = Array.from(footer.querySelectorAll('a'));
+    expect(links.map(link => link.title)).toEqual(['PeeringDB', 'Status']);
+    for (const link of links) {
+      expect(link.querySelector('svg')).not.toBeNull();
+    }
+    // The credit button and the color mode toggle show only an icon, and come last.
+    const [credit, toggle] = Array.from(footer.querySelectorAll(':scope > button')).slice(-2);
+    expect(toggle?.getAttribute('aria-label')).toBe('Switch to dark mode');
+    expect(credit?.querySelector('svg')).not.toBeNull();
+    expect(toggle?.querySelector('svg')).not.toBeNull();
+  });
+
   it.each([
     ['desktop', 1440],
     ['mobile', 375],
   ])('keeps the prerendered layout after hydrating on %s', async (_, width) => {
-    const container = document.createElement('div');
-    // Chakra's `useLayoutEffect` calls warn when rendered on the server; silence them.
-    const serverWarnings = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    container.innerHTML = renderToString(tree());
-    serverWarnings.mockRestore();
-    document.body.appendChild(container);
+    const container = prerender();
     const firstPaint = layout(container);
 
     setViewport(width);
