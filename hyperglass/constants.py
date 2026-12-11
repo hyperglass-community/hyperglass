@@ -5,7 +5,7 @@ import typing as t
 from enum import IntEnum
 
 __name__ = "hyperglass"
-__version__ = "3.0.0rc5"
+__version__ = "3.0.0"
 __author__ = "Matt Love and the Hyperglass contributors"
 __copyright__ = "Copyright 2024 Matthew Love, 2024-2026 The Hyperglass contributors"
 __license__ = "BSD 3-Clause Clear License"

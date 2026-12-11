@@ -1,6 +1,6 @@
 {
   "name": "hyperglass-docs",
-  "version": "3.0.0-rc.5",
+  "version": "3.0.0",
   "description": "Hyperglass documentation",
   "private": true,
   "scripts": {

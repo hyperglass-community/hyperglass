@@ -6,7 +6,7 @@ To correct an entry, open a pull request or an issue.
 
 ## Hyperglass 3.0.0
 
-This section covers every change between `v2.0.4` and `v3.0.0-rc.3`.
+This section covers every change between `v2.0.4` and `v3.0.0`.
 
 ### Project lineage
 
@@ -69,7 +69,7 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 
 ### Issue reporters
 
-77 people reported the 103 issues that 3.0.0 resolves. Issues that the maintainers opened are not listed.
+78 people reported the 105 issues that 3.0.0 resolves. Issues that the maintainers opened are not listed.
 
 - [@33Fraise33](https://github.com/33Fraise33): [#293](https://github.com/hyperglass-community/hyperglass/issues/293)
 - [@adamgent](https://github.com/adamgent): [#178](https://github.com/hyperglass-community/hyperglass/issues/178)
@@ -79,7 +79,7 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 - [@allanfrizzo](https://github.com/allanfrizzo): [#257](https://github.com/hyperglass-community/hyperglass/issues/257), [#259](https://github.com/hyperglass-community/hyperglass/issues/259)
 - [@amindomao](https://github.com/amindomao): [#210](https://github.com/hyperglass-community/hyperglass/issues/210)
 - [@arraisfilho](https://github.com/arraisfilho): [#187](https://github.com/hyperglass-community/hyperglass/issues/187)
-- [@astlaurent](https://github.com/astlaurent): [#162](https://github.com/hyperglass-community/hyperglass/issues/162), [#273](https://github.com/hyperglass-community/hyperglass/issues/273), [#274](https://github.com/hyperglass-community/hyperglass/issues/274)
+- [@astlaurent](https://github.com/astlaurent): [#162](https://github.com/hyperglass-community/hyperglass/issues/162), [#273](https://github.com/hyperglass-community/hyperglass/issues/273), [#274](https://github.com/hyperglass-community/hyperglass/issues/274), [#722](https://github.com/hyperglass-community/hyperglass/issues/722)
 - [@bbs2web](https://github.com/bbs2web): [#191](https://github.com/hyperglass-community/hyperglass/issues/191), [#192](https://github.com/hyperglass-community/hyperglass/issues/192)
 - [@bengd93](https://github.com/bengd93): [#164](https://github.com/hyperglass-community/hyperglass/issues/164)
 - [@BlueWaterCrystal](https://github.com/BlueWaterCrystal): [#287](https://github.com/hyperglass-community/hyperglass/issues/287)
@@ -107,6 +107,7 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 - [@job](https://github.com/job): [#206](https://github.com/hyperglass-community/hyperglass/issues/206)
 - [@Jorge7M](https://github.com/Jorge7M): [#272](https://github.com/hyperglass-community/hyperglass/issues/272)
 - [@jsenecal](https://github.com/jsenecal): [#356](https://github.com/hyperglass-community/hyperglass/issues/356)
+- [@jurandir-braz](https://github.com/jurandir-braz): [#289](https://github.com/hyperglass-community/hyperglass/issues/289)
 - [@justiceserv](https://github.com/justiceserv): [#184](https://github.com/hyperglass-community/hyperglass/issues/184)
 - [@k-akashi](https://github.com/k-akashi): [#220](https://github.com/hyperglass-community/hyperglass/issues/220)
 - [@KincaidYang](https://github.com/KincaidYang): [#244](https://github.com/hyperglass-community/hyperglass/issues/244)
@@ -154,8 +155,8 @@ One Ultraglass report also shaped 3.0.0: [@allanfrizzo](https://github.com/allan
 ### Reviewers
 
 - [@jdhall75](https://github.com/jdhall75) reviewed the pull requests listed under project lineage.
-- [@WilhelmZA](https://github.com/WilhelmZA) reviewed the pull requests merged between `v3.0.0-rc.2` and `v3.0.0-rc.3`, and tested 3.0.0-rc.3 on 22 lab routers before its release, which found [#627](https://github.com/hyperglass-community/hyperglass/issues/627) ([#626](https://github.com/hyperglass-community/hyperglass/pull/626)).
-- [@jsenecal](https://github.com/jsenecal) reviewed [#407](https://github.com/hyperglass-community/hyperglass/pull/407), [#409](https://github.com/hyperglass-community/hyperglass/pull/409), [#489](https://github.com/hyperglass-community/hyperglass/pull/489), [#497](https://github.com/hyperglass-community/hyperglass/pull/497) and [#501](https://github.com/hyperglass-community/hyperglass/pull/501).
+- [@WilhelmZA](https://github.com/WilhelmZA) reviewed the pull requests merged between `v3.0.0-rc.2` and `v3.0.0-rc.3`, and tested 3.0.0-rc.3 on 22 lab routers before its release, which found [#627](https://github.com/hyperglass-community/hyperglass/issues/627) ([#626](https://github.com/hyperglass-community/hyperglass/pull/626)). Between `v3.0.0-rc.3` and `v3.0.0`, WilhelmZA reviewed the pull requests by jsenecal and VamikaSinghal and most dependency updates.
+- [@jsenecal](https://github.com/jsenecal) reviewed [#407](https://github.com/hyperglass-community/hyperglass/pull/407), [#409](https://github.com/hyperglass-community/hyperglass/pull/409), [#489](https://github.com/hyperglass-community/hyperglass/pull/489), [#497](https://github.com/hyperglass-community/hyperglass/pull/497) and [#501](https://github.com/hyperglass-community/hyperglass/pull/501). Between `v3.0.0-rc.3` and `v3.0.0`, jsenecal reviewed the pull requests by WilhelmZA and some dependency updates.
 - [@hcaldicott](https://github.com/hcaldicott) reviewed [#343](https://github.com/hyperglass-community/hyperglass/pull/343).
 
 ### Reference material for test fixtures
