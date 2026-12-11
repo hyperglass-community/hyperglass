@@ -9,7 +9,7 @@ import { Cards, Steps, Callout } from "nextra/components";
 
 ## Deploy a published image
 
-After `v3.0.0` is published, download the Compose file and sample configuration without cloning the source repository:
+Download the Compose file and sample configuration of `v3.0.0` without cloning the source repository:
 
 ```shell copy
 mkdir -p /opt/hyperglass /etc/hyperglass
@@ -45,7 +45,7 @@ gh attestation verify oci://ghcr.io/hyperglass-community/hyperglass:<version> -R
 
 ## Build from source
 
-Use the source build before RC2 is published or when testing source changes.
+Build from source to test changes that are not in a published image.
 
 <Steps>
 
