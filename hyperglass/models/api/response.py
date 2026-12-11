@@ -4,12 +4,8 @@
 import typing as t
 
 # Third Party
-from pydantic import Field, BaseModel, StrictInt, StrictStr, ConfigDict, StrictBool, field_validator
+from pydantic import Field, BaseModel, StrictStr, ConfigDict
 
-# Project
-from hyperglass.state import use_state
-
-ErrorName = t.Literal["success", "warning", "error", "danger"]
 ResponseLevel = t.Literal["success"]
 ResponseFormat = t.Literal[r"text/plain", r"application/json"]
 EnrichmentStatus = t.Literal["complete", "pending", "failed"]
@@ -91,51 +87,6 @@ Paths: (12 available, best #1, table default)
     }
 ]
 
-schema_query_error_output = {
-    "title": "Output",
-    "description": "Error Details",
-    "example": "192.0.2.1/32 is not allowed.",
-}
-
-schema_query_error_level = {"title": "Level", "description": "Error Severity", "example": "danger"}
-
-schema_query_error_keywords = {
-    "title": "Keywords",
-    "description": "Relevant keyword values contained in the `output` field, which can be used for formatting.",
-    "example": ["192.0.2.1/32"],
-}
-
-
-class QueryError(BaseModel):
-    """Query response model."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "title": "Query Error",
-            "description": "Response received when there is an error executing the requested query.",
-            "examples": [
-                {
-                    "output": "192.0.2.1/32 is not allowed.",
-                    "level": "danger",
-                    "keywords": ["192.0.2.1/32"],
-                }
-            ],
-        }
-    )
-
-    output: str = Field(json_schema_extra=schema_query_error_output)
-    level: ErrorName = Field("danger", json_schema_extra=schema_query_error_level)
-    # id: t.Optional[StrictStr]
-    keywords: t.List[StrictStr] = Field([], json_schema_extra=schema_query_error_keywords)
-
-    @field_validator("output")
-    def validate_output(cls: "QueryError", value):
-        """If no output is specified, use a customizable generic message."""
-        if value is None:
-            (messages := use_state("params").messages)
-            return messages.general
-        return value
-
 
 class QueryResponse(BaseModel):
     """Query response model."""
@@ -160,69 +111,3 @@ class QueryResponse(BaseModel):
     timestamp: str = Field(json_schema_extra=schema_query_timestamp)
     format: ResponseFormat = Field("text/plain", json_schema_extra=schema_query_format)
     refresh_in: t.Optional[int] = Field(None, json_schema_extra=schema_query_refresh_in)
-
-
-class RoutersResponse(BaseModel):
-    """Response model for /api/devices list items."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "title": "Device",
-            "description": "Device attributes",
-            "examples": [
-                {"id": "nyc_router_1", "name": "NYC Router 1", "group": "New York City, NY"}
-            ],
-        }
-    )
-
-    id: StrictStr
-    name: StrictStr
-    group: t.Union[StrictStr, None]
-
-
-class CommunityResponse(BaseModel):
-    """Response model for /api/communities."""
-
-    community: StrictStr
-    display_name: StrictStr
-    description: StrictStr
-
-
-class SupportedQueryResponse(BaseModel):
-    """Response model for /api/queries list items."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "title": "Query Type",
-            "description": "If enabled is `true`, the `name` field may be used to specify the query type.",
-            "examples": [{"name": "bgp_route", "display_name": "BGP Route", "enable": True}],
-        }
-    )
-
-    name: StrictStr
-    display_name: StrictStr
-    enable: StrictBool
-
-
-class InfoResponse(BaseModel):
-    """Response model for /api/info endpoint."""
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "title": "System Information",
-            "description": "General information about this looking glass.",
-            "examples": [
-                {
-                    "name": "Hyperglass",
-                    "organization": "Company Name",
-                    "primary_asn": 65000,
-                    "version": "Hyperglass 3.2.2",
-                }
-            ],
-        }
-    )
-
-    name: StrictStr
-    organization: StrictStr
-    primary_asn: StrictInt
-    version: StrictStr
