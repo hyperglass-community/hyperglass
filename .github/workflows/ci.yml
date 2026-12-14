@@ -385,6 +385,25 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  lab-images:
+    name: Build lab image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [bird, frr, openbgpd]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Each lab Dockerfile uses its own directory as the build context.
+      - name: Build lab image
+        env:
+          LAB_IMAGE: ${{ matrix.image }}
+        run: docker build --pull "lab/images/$LAB_IMAGE"
+
   ssh:
     name: SSH transport tests
     runs-on: ubuntu-latest
@@ -452,6 +471,7 @@ jobs:
       - frontend
       - package
       - image
+      - lab-images
       - ssh
     runs-on: ubuntu-latest
     steps:
