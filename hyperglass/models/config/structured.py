@@ -45,6 +45,7 @@ class StructuredRpki(HyperglassModel):
     mode: StructuredRPKIMode = "router"
     backend: StructuredRPKIBackend = "cloudflare"
     rpki_server_url: str = ""
+    cache_timeout: PositiveInt = 300
 
     @model_validator(mode="after")
     def validate_routinator_url(self) -> "StructuredRpki":

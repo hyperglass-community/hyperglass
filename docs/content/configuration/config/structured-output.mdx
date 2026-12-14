@@ -26,6 +26,7 @@ PTR enrichment uses the system resolver for at most 32 distinct hop addresses. I
 | Parameter                                    | Type            | Default Value | Description |
 | :------------------------------------------- | :-------------- | :------------ | :---------- |
 | `structured.rpki.mode`                       | String          | router        | Use `router` to use the router's view of the RPKI state, or `external` to use an external validation service. |
+| `structured.rpki.cache_timeout` | Positive integer | `300` | Lifetime in seconds of each external validation by provider, prefix and origin. Reads do not renew it. Cached query responses have their own lifetime. |
 | `structured.rpki.backend`                    | String          | cloudflare    | When using `external` mode, choose `cloudflare` or `routinator` as the validation backend. |
 | `structured.rpki.rpki_server_url`            | String          |               | Base URL of your Routinator HTTP API, for example `http://rpki.example.com:8323`. Required when `backend` is `routinator`. |
 | `structured.communities.mode`                | String          | deny          | Use `deny` to deny any communities listed, `permit` to _only_ permit communities listed, or `name` to append friendly names. |

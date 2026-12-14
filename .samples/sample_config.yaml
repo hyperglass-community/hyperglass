@@ -367,6 +367,8 @@ structured:
     #            origin ASN to the backend.
     # Default: router
     mode: "external"
+    # Seconds to cache each external validation. Default: 300
+    cache_timeout: 300
     # cloudflare - needs outbound HTTPS (TCP 443) from the server to
     #              rpki.cloudflare.com.
     # routinator - needs outbound HTTP or HTTPS from the server to rpki_server_url.
