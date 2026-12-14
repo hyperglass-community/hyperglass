@@ -6,6 +6,8 @@ Hyperglass is maintained by the community. Contributions must preserve deploymen
 
 Every pull request needs a linked issue that a maintainer has accepted. We don't review or merge pull requests without one.
 
+We don't want you to spend hours on a pull request we can't merge, because it solves a problem we see differently, overlaps other work, or takes an approach we can't maintain. Agreeing on the problem and the approach in an issue first is cheap for both of us, and it means the time you put into code goes into a change we can accept.
+
 1. Search the [open issues](https://github.com/hyperglass-community/hyperglass/issues) for the problem or feature first.
 2. If there is none, open an issue that describes the problem or the change you want to make. Say in the issue if you want to work on it yourself.
 3. Wait until a maintainer accepts the issue by adding the `accepted` label, then open your pull request.
@@ -15,7 +17,7 @@ Merging a pull request closes every issue it links with a closing keyword. If yo
 
 The `Linked issue` check fails until the pull request closes an open issue with the `accepted` label. It doesn't re-run when the label is added later: edit the pull request description, or ask a maintainer to re-run it. If you already opened a pull request without an issue, open the issue now and link it. We review the pull request once the issue is accepted.
 
-This lets us agree on the problem and the approach before you spend time on code. Pull requests from maintainers and from Renovate are exempt from the check.
+Pull requests from maintainers and from Renovate are exempt from the check.
 
 ## Before opening a pull request
 
