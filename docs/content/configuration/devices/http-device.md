@@ -30,7 +30,7 @@ Set `port` to query the endpoint on a non-default port, for example `port: 8080`
 
 The following example will send an HTTP POST request to `https://192.0.2.1/path/to/query/device` with HTTP basic authentication, and will not verify the SSL certificate.
 
-```yaml
+```yaml title="devices.yaml"
 devices:
     - name: New York, NY
       address: 192.0.2.1
@@ -71,7 +71,7 @@ The body of the request will be as follows. Because `http.query` is unset, the s
 
 The following example will send an HTTP GET request to `http://192.0.2.1/path/to/query/device`:
 
-```yaml
+```yaml title="devices.yaml" hl_lines="10"
 devices:
     - name: New York, NY
       address: 192.0.2.1
@@ -90,7 +90,7 @@ devices:
 
 The following example will send an HTTP GET request to `https://192.0.2.1/path/to/query/device` with an `Authorization` header:
 
-```yaml
+```yaml title="devices.yaml" hl_lines="10 11"
 devices:
     - name: New York, NY
       address: 192.0.2.1

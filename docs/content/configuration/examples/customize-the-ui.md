@@ -7,7 +7,7 @@ description: Customise Hyperglass to fit your needs.
 
 [Docs](../config/index.md){ .md-button }
 
-```yaml
+```yaml title="config.yaml"
 site_title: Our super neat looking glass
 org_name: Cool Company
 ```
@@ -16,7 +16,7 @@ org_name: Cool Company
 
 [Docs](../config/web-ui.md#logo){ .md-button }
 
-```yaml
+```yaml title="config.yaml" hl_lines="2 3 4"
 web:
     logo:
         light: <path to logo image file to use in light mode>
@@ -27,7 +27,7 @@ web:
 
 [Docs](../config/web-ui.md#theme){ .md-button }
 
-```yaml
+```yaml title="config.yaml" hl_lines="3 4 5"
 web:
     theme:
         colors:
@@ -39,7 +39,7 @@ web:
 
 [Docs](../config/web-ui.md#links){ .md-button }
 
-```yaml
+```yaml title="config.yaml"
 web:
     links:
         - title: PeeringDB

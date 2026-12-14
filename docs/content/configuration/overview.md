@@ -19,7 +19,7 @@ When using a Python file for an Hyperglass configuration, use one of the followi
 
 #### Define a Function Named `main`
 
-```python
+```python title="Example: Using a Python function to define configuration parameters"
 def main():
   return {
     "org_name": "Your Organization Name",
@@ -40,7 +40,7 @@ async def main():
 
 #### Define a Dictionary Named `main`
 
-```python
+```python title="Example: Using a Python dictionary to define configuration parameters"
 main = {
     "org_name": "Your Organization Name",
     "web": {

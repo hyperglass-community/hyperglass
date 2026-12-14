@@ -12,7 +12,7 @@ Here are common configuration patterns to get you started with Hyperglass. For t
 
 Every `config.yaml` key is optional, and Hyperglass starts without the file. Only `devices.yaml` is required. This file sets the site name and ASN:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "My Network Looking Glass"
 org_name: "My Company"
 primary_asn: 65000
@@ -22,7 +22,7 @@ primary_asn: 65000
 
 A typical corporate setup with branding and terms of service:
 
-```yaml
+```yaml title="config.yaml"
 # Basic info
 site_title: "ACME Networks Looking Glass"
 org_name: "ACME Networks Inc."
@@ -69,7 +69,7 @@ web:
 
 Emphasizing user privacy and security:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "Privacy-First Looking Glass"
 org_name: "SecureNet"
 primary_asn: 65001
@@ -98,7 +98,7 @@ logging:
 
 The greeting text comes from the file that `web.greeting.file` names:
 
-```markdown
+```markdown title="/etc/hyperglass/privacy.md"
 ## Privacy Notice
 
 - This server looks up hostnames through Cloudflare's public DNS resolver. Your browser sends no DNS query to a third party.
@@ -110,7 +110,7 @@ The greeting text comes from the file that `web.greeting.file` names:
 
 Optimized for performance with extended caching:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "High-Performance Looking Glass"
 org_name: "FastNet ISP"
 primary_asn: 65002
@@ -145,7 +145,7 @@ structured:
 
 Configuration for internet service providers:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "GlobalNet Looking Glass"
 org_name: "GlobalNet Internet Services"
 primary_asn: 64500
@@ -224,7 +224,7 @@ docs:
 
 For internal corporate networks:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "ACME Internal Network Tools"
 org_name: "ACME Corporation"
 primary_asn: 65000
@@ -280,7 +280,7 @@ logging:
       header: "X-API-Key"
 ```
 
-```markdown
+```markdown title="/etc/hyperglass/it-policy.md"
 ## Network Diagnostic Tools
 
 These tools are for authorized IT personnel only.
@@ -295,7 +295,7 @@ These tools are for authorized IT personnel only.
 
 For development and testing environments:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "Development Looking Glass"
 org_name: "DevNet Testing"
 primary_asn: 65999
@@ -354,7 +354,7 @@ docs:
   description: "API documentation for testing and development"
 ```
 
-```markdown
+```markdown title="/etc/hyperglass/dev-notice.md"
 ## ⚠️ Development Environment
 
 This is a development and testing instance of Hyperglass.
@@ -369,7 +369,7 @@ This is a development and testing instance of Hyperglass.
 
 With comprehensive monitoring and alerting:
 
-```yaml
+```yaml title="config.yaml"
 site_title: "MonitorNet Looking Glass"
 org_name: "MonitorNet Services"
 primary_asn: 65100

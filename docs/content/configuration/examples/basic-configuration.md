@@ -12,7 +12,7 @@ To get started, Hyperglass only needs to know about your devices.
 
 ## Simple Device Configuration
 
-```yaml
+```yaml title="devices.yaml"
 devices:
     - name: NYC Router 1
       address: <IP address Hyperglass will use to log into the router>

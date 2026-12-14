@@ -929,7 +929,7 @@ web:
 
 This example sets every key that `config.yaml` accepts, with a comment that explains each feature and its default. It ships as `.samples/sample_config.yaml`. Copy it to `/etc/hyperglass/config.yaml`, then remove or change what you do not need.
 
-```yaml
+```yaml title="config.yaml"
 --8<-- ".samples/sample_config.yaml"
 ```
 

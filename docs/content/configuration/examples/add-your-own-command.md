@@ -5,7 +5,7 @@ Hyperglass includes several built-in [directives](../directives.md), and you can
 
 ### 1. Create the Directive
 
-```yaml
+```yaml title="directives.yaml"
 show-bgp-summary:
     name: BGP Summary
     rules:
@@ -16,7 +16,7 @@ show-bgp-summary:
 
 ### 2. Associate the Directive with the Device
 
-```yaml
+```yaml title="devices.yaml" hl_lines="11 12"
 devices:
     - name: Your Router
       address: 192.0.2.1
@@ -36,7 +36,7 @@ devices:
 
 By default, all built-in directives are _also_ enabled. If you wish to _only_ enable directives you specify, you can use `builtins: false` as a directive:
 
-```yaml
+```yaml title="devices.yaml" hl_lines="9 10"
 devices:
     - name: Your Router
       address: 192.0.2.1
@@ -53,7 +53,7 @@ In the above example, _only_ the `show-bgp-summary` directive will be enabled.
 
 You can also selectively enable certain built-in directives:
 
-```yaml
+```yaml title="devices.yaml" hl_lines="12"
 devices:
     - name: Your Router
       address: 192.0.2.1

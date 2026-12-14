@@ -37,7 +37,7 @@ A query can include at most [`max_targets`](config/index.md#top-level-parameters
 
 On a shell platform a bare `{target}` is quoted as one argument, so the joined list stays one argument (`ping '192.0.2.1 192.0.2.2'`). Put `{target}` inside a quoted word, as in `vtysh -c "show bgp community {target}"`, when the command should see the targets as separate words.
 
-```yaml
+```yaml title="directives.yaml"
 bgp-community-several:
     name: BGP Communities
     multiple: true
@@ -91,7 +91,7 @@ Put IP rules first to get the class policy. When a pattern rule or a rule withou
 
 ##### Require IPv4 Queries between /8 and /24
 
-```yaml
+```yaml title="directives.yaml" hl_lines="5 6"
 your-directive:
     name: IP Route
     rules:
@@ -113,7 +113,7 @@ show ip route 198.18.0.0/15 255.254.0.0
 
 ##### Deny a Specific Prefix
 
-```yaml
+```yaml title="directives.yaml" hl_lines="5"
 your directive:
     name: BGP Route
     rules:
@@ -129,7 +129,7 @@ In this example, a query of any IP address or prefix contained within 192.0.2.0/
 
 ##### Run Multiple Commands
 
-```yaml
+```yaml title="directives.yaml" hl_lines="6 7"
 your-directive:
     name: BGP Communities
     rules:
@@ -154,7 +154,7 @@ The output for both commands will be shown as the query result.
 
 To validate input by regex pattern, specify a regex pattern as the `condition`. Matching is case-insensitive and starts at the beginning of the target. A `condition` of `*` matches any non-empty target.
 
-```yaml
+```yaml title="directives.yaml"
 your-directive:
     name: DNS Query
     rules:
@@ -166,7 +166,7 @@ your-directive:
 
 ### No Validation
 
-```yaml
+```yaml title="directives.yaml" hl_lines="4"
 your-directive:
     name: IP Route
     rules:
@@ -212,7 +212,7 @@ Each select option uses the following schema:
 
 Example of a text directive expecting a string value matching a regex pattern:
 
-```yaml
+```yaml title="directives.yaml" hl_lines="6 7 8"
 your-directive:
     name: IP Route
     rules:
@@ -225,7 +225,7 @@ your-directive:
 
 Example of a select directive:
 
-```yaml
+```yaml title="directives.yaml" hl_lines="6 7 8 9 10 11 12"
 your-directive:
     name: BGP Community
     rules:
@@ -253,7 +253,7 @@ A directive can declare extra template variables next to `{target}`. Each variab
 
 Variable keys must be valid identifiers and cannot be `target` or `mask`. A variable placeholder needs no matching device `attrs` entry. On shell-backed platforms, Hyperglass expands the configured command prefix first, then substitutes and shell-quotes the selected value within its complete argument.
 
-```yaml
+```yaml title="directives.yaml" hl_lines="7 8 9 10 11 12 13 14 15 16 17 18"
 show-bgp-summary:
     name: BGP Summary
     rules:
@@ -282,7 +282,7 @@ Set `required: true` to reject queries without a selection. Hyperglass rejects u
 
 By default, each browser keeps the results of its successful queries in its [query history](config/web-ui.md#query-history). Set `retain: false` on a directive whose output should not be kept in the browser, for example because it is sensitive or large:
 
-```yaml
+```yaml title="directives.yaml" hl_lines="12"
 neighbor-entry:
     name: Neighbor Entry
     rules:

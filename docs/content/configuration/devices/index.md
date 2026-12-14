@@ -50,7 +50,7 @@ Hyperglass logs a warning at startup for each device key it does not recognise, 
 
     **Example**
 
-    ```yaml
+    ```yaml title="devices.yaml" hl_lines="5 6 7"
     devices:
         - name: New York, NY
           address: 192.0.2.1
@@ -75,7 +75,7 @@ Set `vrf` on a device to use its built-in VRF command forms. The 16 supported pl
 
 VRF names accept 1–64 letters, digits, underscores, periods, colons, or hyphens. Hyperglass rejects other characters during configuration validation.
 
-```yaml
+```yaml title="devices.yaml"
 devices:
     - name: London - Customer A
       address: 192.0.2.1
@@ -88,7 +88,7 @@ devices:
 
 On Huawei VRP, `vrf` names the vpn-instance (`ip vpn-instance CUSTOMER_A`). Hyperglass runs the `display bgp vpnv4 vpn-instance` and `display bgp vpnv6 vpn-instance` forms for BGP queries, and `ping -vpn-instance` and `tracert -vpn-instance` for IPv4 ping and traceroute. IPv6 ping and traceroute use `ping ipv6 vpn-instance` and `tracert ipv6 vpn-instance`, without the dash, which is the form VRP 8 accepts. The VRF forms do not set a source address, so the device picks one from the vpn-instance. `source4` and `source6` are not used.
 
-```yaml
+```yaml title="devices.yaml"
 devices:
     - name: Johannesburg - Customer A
       address: 192.0.2.2
@@ -115,7 +115,7 @@ Custom directives must provide their own VRF commands. A device's `vrf` setting 
 
 Hyperglass connects with paramiko 5, which does not offer SHA-1 key exchange or `ssh-rsa` signatures. A device that offers only these algorithms fails to connect with `Incompatible ssh peer (no acceptable kex algorithm)` or `Incompatible ssh peer (no acceptable host key)`. A device that predates `rsa-sha2` signatures fails an RSA key login with an authentication error. Cisco IOS 15 and Extreme EXOS are examples. Set `ssh_legacy_algorithms: true` on that device only:
 
-```yaml
+```yaml title="devices.yaml" hl_lines="5"
 devices:
     - name: Lab IOSv
       address: 192.0.2.20
@@ -140,7 +140,7 @@ The device still negotiates a stronger algorithm when it offers one, except on F
 
 ### Simple
 
-```yaml
+```yaml title="devices.yaml"
 devices:
     - name: New York, NY
       address: 192.0.2.1
@@ -168,7 +168,7 @@ devices:
 
 In this example, an additional directive `cisco-show-lldp-neighbors` is added to the built-in directives.
 
-```yaml
+```yaml title="devices.yaml" hl_lines="8 9"
 devices:
     - name: New York, NY
       address: 192.0.2.1
@@ -189,7 +189,7 @@ devices:
 
 In this example, _only_ the `cisco-show-lldp-neighbors` directive will be available. Built-in directives are disabled.
 
-```yaml
+```yaml title="devices.yaml" hl_lines="8 9 10"
 devices:
     - name: New York, NY
       address: 192.0.2.1
@@ -208,7 +208,7 @@ devices:
 
 In this example, only specified built-in directives are made available.
 
-```yaml
+```yaml title="devices.yaml" hl_lines="8 9"
 devices:
     - name: New York, NY
       address: 192.0.2.1

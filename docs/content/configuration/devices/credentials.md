@@ -14,7 +14,7 @@ Set `password`, `key`, or both. Hyperglass rejects a credential that has neither
 
 #### Username & Password
 
-```yaml
+```yaml title="devices.yaml" hl_lines="5 6 7"
 devices:
     - name: New York, NY
       address: 192.0.2.1
@@ -29,7 +29,7 @@ devices:
 
 #### SSH Private Key
 
-```yaml
+```yaml title="devices.yaml" hl_lines="5 6 7"
 devices:
     - name: San Francisco, CA
       address: 192.0.2.2

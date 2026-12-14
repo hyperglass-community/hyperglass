@@ -14,7 +14,7 @@ When devices sit behind a jump box or other intermediary server, Hyperglass can 
 
 #### Use an SSH Proxy When Connecting to a Device
 
-```yaml
+```yaml title="devices.yaml"
 devices:
     - name: New York, NY
       address: 192.0.2.1
