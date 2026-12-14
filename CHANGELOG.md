@@ -543,7 +543,7 @@ Back up `config.yaml`, `devices.yaml` and `directives.yaml`, then read [Migratin
 - @ant-atsyganov wrote the mixed-vendor query type resolution in [Ultraglass #17](https://github.com/WilhelmZA/ultraglass/pull/17), transferred in [#399](https://github.com/hyperglass-community/hyperglass/pull/399).
 - @bronson-calif reported the command injection defect in [#383](https://github.com/hyperglass-community/hyperglass/issues/383) and proposed the first fix in [#382](https://github.com/hyperglass-community/hyperglass/pull/382).
 - @ndegwairungu, @LucaTheHacker, @pva, @mconf248, @sinuscosinustan, @AleksBelytskyi, @Rishi556, @tobiaspal and @ttiot proposed fixes that this release carries in another pull request.
-- [CONTRIBUTORS.md](CONTRIBUTORS.md) lists every contributor, superseded pull request and issue reporter for this release.
+- [CONTRIBUTORS.md](https://github.com/hyperglass-community/hyperglass/blob/main/CONTRIBUTORS.md) lists every contributor, superseded pull request and issue reporter for this release.
 
 ## 2.0.4 - 2024-06-30
 

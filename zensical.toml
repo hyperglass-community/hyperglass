@@ -10,7 +10,7 @@ nav = [
   { "Introduction" = "index.md" },
   { "User Guide" = "user-guide.md" },
   { "Installation" = [
-    "installation/index.md",
+    { "Installation" = "installation/index.md" },
     { "Using Docker" = "installation/docker.md" },
     { "Manual Installation" = "installation/manual.md" },
     { "Environment Variables" = "installation/environment-variables.md" },
@@ -20,7 +20,7 @@ nav = [
   { "Configuration" = [
     { "Overview" = "configuration/overview.md" },
     { "Config File" = [
-      "configuration/config/index.md",
+      { "Config File" = "configuration/config/index.md" },
       { "Complete Configuration Reference" = "configuration/config/complete-config.md" },
       { "API Docs" = "configuration/config/api-docs.md" },
       { "Caching" = "configuration/config/caching.md" },
@@ -33,7 +33,7 @@ nav = [
       { "Web UI" = "configuration/config/web-ui.md" },
     ] },
     { "Devices File" = [
-      "configuration/devices/index.md",
+      { "Devices File" = "configuration/devices/index.md" },
       { "Credentials" = "configuration/devices/credentials.md" },
       { "HTTP Device" = "configuration/devices/http-device.md" },
       { "SSH Proxy" = "configuration/devices/ssh-proxy.md" },
@@ -57,6 +57,7 @@ nav = [
 [project.theme]
 logo = "hyperglass-icon-light.svg"
 favicon = "img/favicon.ico"
+features = ["content.code.copy"]
 
 [project.markdown_extensions.admonition]
 [project.markdown_extensions.attr_list]
@@ -66,6 +67,9 @@ favicon = "img/favicon.ico"
 permalink = true
 [project.markdown_extensions.pymdownx.details]
 [project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
 [project.markdown_extensions.pymdownx.tabbed]
 alternate_style = true
 [project.markdown_extensions.pymdownx.highlight]
