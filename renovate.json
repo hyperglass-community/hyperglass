@@ -78,7 +78,7 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Overrides in the UI and docs pnpm-workspace.yaml files hold a package on a line on purpose: security floors scoped to a vulnerable range, @babel/* on 7.x, ua-parser-js on 0.7.x, nanoid on 3.x, and the docs' mermaid 10.x and js-yaml 3.x transitives. A major bump would undo the override, so offer none; non-major updates within the line still flow because they carry the fixes.",
+      "description": "Overrides in the UI pnpm-workspace.yaml hold a package on a line on purpose: security floors scoped to a vulnerable range, @babel/* on 7.x, ua-parser-js on 0.7.x, and nanoid on 3.x. A major bump would undo the override, so offer none; non-major updates within the line still flow because they carry the fixes.",
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "matchUpdateTypes": ["major"],
       "enabled": false

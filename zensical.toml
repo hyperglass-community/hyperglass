@@ -1,0 +1,75 @@
+[project]
+site_name = "hyperglass"
+site_url = "https://hyperglass.dev/"
+repo_url = "https://github.com/hyperglass-community/hyperglass"
+docs_dir = "docs/content"
+site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Introduction" = "index.md" },
+  { "User Guide" = "user-guide.md" },
+  { "Installation" = [
+    "installation/index.md",
+    { "Using Docker" = "installation/docker.md" },
+    { "Manual Installation" = "installation/manual.md" },
+    { "Environment Variables" = "installation/environment-variables.md" },
+    { "Reverse Proxy" = "installation/reverse-proxy.md" },
+    { "Upgrading Hyperglass" = "installation/upgrading.md" },
+  ] },
+  { "Configuration" = [
+    { "Overview" = "configuration/overview.md" },
+    { "Config File" = [
+      "configuration/config/index.md",
+      { "Complete Configuration Reference" = "configuration/config/complete-config.md" },
+      { "API Docs" = "configuration/config/api-docs.md" },
+      { "Caching" = "configuration/config/caching.md" },
+      { "Logging & Webhooks" = "configuration/config/logging.md" },
+      { "Messages" = "configuration/config/messages.md" },
+      { "Health & Monitoring" = "configuration/config/monitoring.md" },
+      { "Query Rate Limit" = "configuration/config/query-limit.md" },
+      { "Share Snapshots" = "configuration/config/share.md" },
+      { "Structured Output" = "configuration/config/structured-output.md" },
+      { "Web UI" = "configuration/config/web-ui.md" },
+    ] },
+    { "Devices File" = [
+      "configuration/devices/index.md",
+      { "Credentials" = "configuration/devices/credentials.md" },
+      { "HTTP Device" = "configuration/devices/http-device.md" },
+      { "SSH Proxy" = "configuration/devices/ssh-proxy.md" },
+    ] },
+    { "Directives File" = "configuration/directives.md" },
+    { "Device Onboarding" = "configuration/onboarding.md" },
+    { "Data Sent to Third Parties" = "configuration/third-party-data.md" },
+    { "Examples" = [
+      { "Quick Start Examples" = "configuration/examples/quick-start.md" },
+      { "Basic Configuration" = "configuration/examples/basic-configuration.md" },
+      { "Add Your Own Command" = "configuration/examples/add-your-own-command.md" },
+      { "Customize the UI" = "configuration/examples/customize-the-ui.md" },
+    ] },
+  ] },
+  { "Platforms" = "platforms.md" },
+  { "Plugins" = "plugins.md" },
+  { "Changelog" = "changelog.md" },
+  { "License" = "license.md" },
+]
+
+[project.theme]
+logo = "hyperglass-icon-light.svg"
+favicon = "img/favicon.ico"
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.toc]
+permalink = true
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.superfences]
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+[project.markdown_extensions.pymdownx.highlight]
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.snippets]
+base_path = ["."]
+check_paths = true

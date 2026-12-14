@@ -49,7 +49,7 @@ def test_version_update_includes_all_deployment_pins(
     # pyproject.toml reads the version from constants.py, so it is not a target.
     assert "pyproject.toml" not in {name for name, _, _ in upgrades}
     assert f'__version__ = "{python_version}"' in version.CONSTANTS.read_text()
-    for relative in ("hyperglass/ui/package.json", "docs/package.json"):
+    for relative in ("hyperglass/ui/package.json",):
         assert f'"version": "{release_version}"' in (tmp_path / relative).read_text()
     compose = (tmp_path / "compose.yaml").read_text()
     guide = (tmp_path / "docs/content/installation/docker.mdx").read_text()

@@ -14,7 +14,6 @@ import typer
 
 PACKAGE_JSON = Path(__file__).parent / "hyperglass" / "ui" / "package.json"
 PACKAGE_JSON_PATTERN = re.compile(r"\s+\"version\"\:\s\"(.+)\"\,$")
-DOCS_PACKAGE_JSON = Path(__file__).parent / "docs" / "package.json"
 
 # The one place the Python version is written. pyproject.toml reads it through
 # [tool.hatch.version], and uv.lock does not record it (#745).
@@ -37,7 +36,6 @@ UI_FIXTURE_SCRIPT = Path(__file__).parent / ".tests" / "ui-fixture" / "generate.
 
 UPGRADES = (
     ("package.json", PACKAGE_JSON, PACKAGE_JSON_PATTERN),
-    ("docs/package.json", DOCS_PACKAGE_JSON, PACKAGE_JSON_PATTERN),
     ("constants.py", CONSTANTS, CONSTANT_PATTERN),
     ("compose.yaml", COMPOSE, RELEASE_PIN_PATTERN),
     ("docker.mdx", DOCKER_GUIDE, RELEASE_PIN_PATTERN),

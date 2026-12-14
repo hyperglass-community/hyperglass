@@ -1,0 +1,8 @@
+/* Colour swatch: set the colour inline, e.g. style="background:#ff5e5b". */
+.swatch {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  border: 1px solid currentcolor;
+}

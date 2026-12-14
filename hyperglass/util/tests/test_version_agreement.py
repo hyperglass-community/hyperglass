@@ -37,7 +37,7 @@ def test_uv_lock_does_not_record_the_project_version():
 
 def test_package_json_versions_match_constants():
     expected = version_module().release_form(__version__)
-    for relative in ("hyperglass/ui/package.json", "docs/package.json"):
+    for relative in ("hyperglass/ui/package.json",):
         assert json.loads((ROOT / relative).read_text())["version"] == expected, relative
 
 
