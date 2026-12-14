@@ -11,6 +11,8 @@ Every pull request needs a linked issue that a maintainer has accepted. We don't
 3. Wait until a maintainer accepts the issue by adding the `accepted` label, then open your pull request.
 4. Link the issue in the pull request description with a closing keyword, for example `Closes #123`, so GitHub links the two.
 
+A pull request closes the whole issue it links. If your change covers only part of a larger issue, say so in that issue: a maintainer creates a sub-issue for your part and accepts it, and your pull request closes the sub-issue. A `Part of #123` reference doesn't link an issue, so the check doesn't accept it.
+
 The `Linked issue` check fails until the pull request closes an open issue with the `accepted` label. It doesn't re-run when the label is added later: edit the pull request description, or ask a maintainer to re-run it. If you already opened a pull request without an issue, open the issue now and link it. We review the pull request once the issue is accepted.
 
 This lets us agree on the problem and the approach before you spend time on code. Pull requests from maintainers and from Renovate are exempt from the check.
