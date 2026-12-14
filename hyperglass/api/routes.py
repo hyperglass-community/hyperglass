@@ -413,8 +413,8 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         _log.bind(cache_key=cache_key).debug("Cache hit")
         record_query_cache("hit")
 
-        # If a cached response exists, reset the expiration time.
-        cache.expire(cache_key, expire_in=params.cache.timeout)
+        # Popular queries must age out even under continuous reads.
+        cache_remaining = max(0, cache.instance.ttl(cache.key(cache_key)))
 
         cached = True
         runtime = 0
@@ -497,6 +497,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         "output": cache_response,
         "id": cache_key,
         "cached": cached,
+        "cache_remaining": cache_remaining if cached else params.cache.timeout,
         "runtime": runtime,
         "timestamp": timestamp,
         "format": response_format,

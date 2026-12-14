@@ -10,6 +10,7 @@ interface RendererProps extends CountdownRenderProps {
 }
 
 interface CountdownProps {
+  receivedAt?: number;
   timeout: number;
   text: string;
 }
@@ -42,7 +43,7 @@ export const Countdown = (props: CountdownProps): JSX.Element => {
   const then = timeout * 1000;
   return (
     <ReactCountdown
-      date={Date.now() + then}
+      date={(props.receivedAt || Date.now()) + then}
       daysInHours
       renderer={renderProps => <Renderer {...renderProps} text={text} />}
     />

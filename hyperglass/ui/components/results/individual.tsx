@@ -43,6 +43,7 @@ interface ResultProps {
  * has this shape.
  */
 export interface ResultQueryState {
+  dataUpdatedAt?: number;
   data: QueryResponse | undefined;
   /** The request's error, or `null` when there is none, as for a stored result. */
   error: Response | QueryResponse | Error | null;
@@ -482,7 +483,11 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
                 <Then>
                   <If condition={isMobile}>
                     <Then>
-                      <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
+                      <Countdown
+                        receivedAt={query.dataUpdatedAt}
+                        timeout={data?.cache_remaining ?? cache.timeout}
+                        text={web.text.cachePrefix}
+                      />
                       <Tooltip showArrow content={cacheLabel} positioning={{ placement: 'top' }}>
                         <Box>
                           <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
@@ -495,7 +500,11 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
                           <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
                         </Box>
                       </Tooltip>
-                      <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
+                      <Countdown
+                        receivedAt={query.dataUpdatedAt}
+                        timeout={data?.cache_remaining ?? cache.timeout}
+                        text={web.text.cachePrefix}
+                      />
                     </Else>
                   </If>
                 </Then>

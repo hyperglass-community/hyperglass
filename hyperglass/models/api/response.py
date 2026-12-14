@@ -110,4 +110,5 @@ class QueryResponse(BaseModel):
     keywords: t.List[str] = Field([], json_schema_extra=schema_query_keywords)
     timestamp: str = Field(json_schema_extra=schema_query_timestamp)
     format: ResponseFormat = Field("text/plain", json_schema_extra=schema_query_format)
+    cache_remaining: t.Optional[int] = Field(None, description="Seconds left in the query cache.")
     refresh_in: t.Optional[int] = Field(None, json_schema_extra=schema_query_refresh_in)

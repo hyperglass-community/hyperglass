@@ -76,6 +76,7 @@ const hop = (hop_number: number, ip: string): TracerouteHop => ({
   rtt1: 1.1,
   rtt2: 1.2,
   rtt3: 1.3,
+  extra_rtts: [],
   loss_pct: null,
   sent_count: null,
   last_rtt: null,
@@ -547,6 +548,14 @@ describe('Result', () => {
   });
 
   describe('cache indicator', () => {
+    it('does not restart the countdown for an expired result', async () => {
+      stubFetch(answer(response({ cached: true, cache_remaining: 0 })));
+      renderResult();
+      await settled();
+
+      expect(screen.queryByText(testConfig.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+    });
+
     it('shows the cache countdown for a cached response', async () => {
       stubFetch(answer(response({ cached: true })));
       renderResult();

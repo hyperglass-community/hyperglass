@@ -51,10 +51,11 @@ export declare global {
    */
   type QueryResponse = Omit<
     import('./generated').QueryResponse,
-    'level' | 'output' | 'refresh_in' | 'enrichment_generation'
+    'level' | 'output' | 'cache_remaining' | 'refresh_in' | 'enrichment_generation'
   > & {
     level: ResponseLevel;
     output: string | AllStructuredResponses;
+    cache_remaining?: number | null;
     refresh_in?: number | null;
     enrichment_generation?: string | null;
   };

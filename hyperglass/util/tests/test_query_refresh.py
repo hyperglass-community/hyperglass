@@ -396,3 +396,19 @@ def test_only_refresh_enable_is_sent_to_the_ui(enable):
     # The UI needs `enable` to decide whether the requery button forces a refresh; the
     # interval reaches it as `refresh_in` on each response.
     assert exported["cache"] == {"timeout": 60, "showText": True, "refresh": {"enable": enable}}
+
+
+def test_reads_do_not_extend_query_lifetime(client, device):
+    first = client.post("/api/query", json=body()).json()
+    assert first["cache_remaining"] == 120
+    redis = use_state().redis
+    key = redis.key(cache_key())
+    assert redis.instance.expire(key, 15)
+    for force in (False, True):
+        hit = client.post("/api/query", json=body(force=force)).json()
+        assert hit["cached"]
+        assert 0 < hit["cache_remaining"] <= 15
+        assert 0 < redis.instance.ttl(key) <= 15
+    redis.instance.expire(key, 0)
+    assert not client.post("/api/query", json=body()).json()["cached"]
+    assert device.calls == 2
