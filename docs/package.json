@@ -3,6 +3,7 @@
   "version": "3.0.0",
   "description": "Hyperglass documentation",
   "private": true,
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "build": "next build",
     "dev": "next dev",
