@@ -10,7 +10,7 @@
 
 # Related Issues
 
-<!-- Link the accepted issue this pull request resolves with a closing keyword, for example "Closes #123". Pull requests without an issue labeled `accepted` are not reviewed. For part of a larger issue, close an accepted sub-issue instead of writing "Part of #123". See https://github.com/hyperglass-community/hyperglass/blob/main/CONTRIBUTING.md#start-with-an-issue -->
+<!-- Link the accepted issue this pull request resolves with a closing keyword, for example "Closes #123". Pull requests without an issue labeled `accepted` are not reviewed. For part of a larger issue, ask a maintainer for a sub-issue and close that instead of writing "Part of #123". See https://github.com/hyperglass-community/hyperglass/blob/main/CONTRIBUTING.md#start-with-an-issue -->
 
 # Motivation and Context
 
