@@ -7,7 +7,15 @@ import json
 from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
 
 # Local
-from ..docs import PLATFORMS_JSON, create_platform_list
+from ..docs import (
+    PLATFORMS_MD,
+    PLATFORMS_JSON,
+    PLATFORMS_LIST_MD,
+    create_platform_list,
+    render_platform_list,
+    render_platform_table,
+    create_platform_markdown,
+)
 
 
 def _run_create_platform_list(tmp_path):
@@ -38,3 +46,40 @@ def test_create_platform_list_matches_platforms_json(tmp_path):
     assert generated[: len(generated_native)] == generated_native
     other_keys = [p["keys"][0] for p in generated_other]
     assert other_keys == sorted(other_keys)
+
+
+def _committed_platforms():
+    return json.loads(PLATFORMS_JSON.read_text())
+
+
+def test_platform_markdown_matches_committed():
+    """The committed table snippet is what the renderer produces from platforms.json."""
+    rendered = render_platform_table(_committed_platforms())
+    assert rendered == PLATFORMS_MD.read_text()
+    assert rendered.endswith("\n")
+
+
+def test_platform_table_has_every_native_platform():
+    """Every platform name appears once as a table row."""
+    platforms = _committed_platforms()
+    rows = render_platform_table(platforms).splitlines()
+    for spec in platforms:
+        if spec["native"]:
+            assert sum(1 for r in rows if r.startswith(f"| {spec['name']} |")) == 1
+    assert len(rows) == len(platforms) + 2
+    assert sum(1 for r in rows if r.endswith("| ✓ |")) == sum(p["native"] for p in platforms)
+
+
+def test_platform_list_matches_committed():
+    """The committed bullet list holds only native platforms."""
+    platforms = _committed_platforms()
+    rendered = render_platform_list(platforms)
+    assert rendered == PLATFORMS_LIST_MD.read_text()
+    assert rendered.splitlines() == [f"- {p['name']}" for p in platforms if p["native"]]
+
+
+def test_create_platform_markdown_writes_table(tmp_path):
+    """The writer renders the table to the given path."""
+    out = tmp_path / "platforms.md"
+    assert create_platform_markdown(out) == out
+    assert out.read_text() == PLATFORMS_MD.read_text()

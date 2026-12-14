@@ -1,0 +1,141 @@
+---
+title: Reverse Proxy
+description: Set up a reverse proxy for Hyperglass
+---
+
+[Caddy](https://caddyserver.com) is recommended, but any reverse proxy ([NGINX](https://www.nginx.com), [Apache2](https://httpd.apache.org)) will work.
+
+## Caddy
+
+<div class="grid cards" markdown>
+
+- [**Install Caddy**](https://caddyserver.com/docs/install)
+
+</div>
+
+```shell
+cp /opt/hyperglass/.samples/Caddyfile /etc/caddy/Caddyfile
+```
+
+Change the `lg.example.com` and `person@example.com` values to match your Hyperglass FQDN and email address. The email address is used for automatic SSL certificate generation via Let's Encrypt.
+
+!!! info
+
+    If you prefer to use other Let's Encrypt validation methods or your own SSL certificate, modify `/etc/caddy/Caddyfile` in accordance with the [Caddy docs](https://caddyserver.com/docs/caddyfile-tutorial).
+
+Restart the Caddy service: `systemctl restart caddy{:shell}`
+
+## NGINX
+
+```shell
+cp /opt/hyperglass/.samples/hyperglass.nginx /etc/nginx/sites-available/hyperglass
+ln -s /etc/nginx/sites-available/hyperglass /etc/nginx/sites-enabled/hyperglass
+```
+
+Change the `lg.example.com` value to match your Hyperglass FQDN.
+
+Change the `<path to cert chain>` and `<path to key>` values to match the path to your certificate and private key files.
+
+## Static files and symbolic links
+
+With the [Docker installation](docker.md#host-files), the container user, UID `10001`, owns `/etc/hyperglass` and everything under `static`. Code running in the container could replace a file there with a symbolic link to another file on the host, such as `static/ui/x.js` pointing to `/etc/passwd`. A web server on the host that follows the link serves that file to anyone who requests it. The exposure is limited to files the web server's user can read. A manual installation runs Hyperglass on the host, with no container boundary, so this does not apply to it.
+
+### NGINX
+
+The sample sets [`disable_symlinks`](https://nginx.org/en/docs/http/ngx_http_core_module.html#disable_symlinks) in the `server` block, after `root`:
+
+```nginx title="/etc/nginx/sites-available/hyperglass"
+root /etc/hyperglass/static;
+disable_symlinks if_not_owner;
+```
+
+With `if_not_owner`, NGINX refuses a file if any component of its path is a symbolic link whose owner differs from the owner of the file or directory it points to. The UI build writes regular files into `static`, so the UI and images are served as before. A link that the container plants to a file or directory owned by another user, such as root, is refused. The client doesn't get the file, and NGINX logs `openat() "..." failed (40: Symbolic link loop)` at the `crit` level. The directive needs the `openat()` and `fstatat()` system calls, which Linux, FreeBSD and Solaris have.
+
+- A link to a file owned by UID `10001` is still served. Inside `/etc/hyperglass`, those are the container's own files. Elsewhere on the host, don't leave files owned by UID `10001`, such as those of a host account with that UID, where the web server's user can read them.
+- Don't add `from=$document_root`. It stops NGINX checking `/etc/hyperglass/static` itself, and the container owns `/etc/hyperglass`, so it could replace `static` with a link to `/` and NGINX would serve any file it can read.
+- NGINX also checks the directories above `root`. If the path goes through a symbolic link, for example `/etc/hyperglass` linked to `/srv/hyperglass`, every file is refused, because root owns the link and UID `10001` owns its target. Set `root` to the real path, `/srv/hyperglass/static`.
+
+### Caddy
+
+Caddy's [`file_server`](https://caddyserver.com/docs/caddyfile/directives/file_server) follows symbolic links and has no option to refuse them. Its documentation notes that symbolic links within the root can still allow access outside of the root. The sample Caddyfile therefore sends every request to Hyperglass, which serves the UI and images from inside the container, where a link reaches only the container's files. Don't add `file_server` for `/etc/hyperglass/static` to it. To have the host's web server serve the static files, use NGINX with `disable_symlinks`.
+
+## Client addresses
+
+Hyperglass ignores forwarding headers until you list the proxy in `web.client_ip.trusted_proxies`. Without that setting, the My IP button, the webhook `source` and the per-client limits use the proxy address. See [Client Address](../configuration/config/web-ui.md#client-address). For a proxy on the same host:
+
+```yaml title="config.yaml"
+web:
+    client_ip:
+        trusted_proxies: ["127.0.0.1/32", "::1/128"]
+```
+
+## Rate limiting
+
+Every Hyperglass route answers without authentication. [`query_limit`](../configuration/config/query-limit.md) limits `POST /api/query`, the only route that reaches devices. The other routes (`/api/info`, `/api/devices`, `/api/queries` and the UI's static files) only read configuration, so Hyperglass does not limit them, but a client that floods them still costs the server work. To limit them, use your reverse proxy.
+
+Loading the UI fetches many static files at once, and a submission sends one `POST /api/query` per selected location, so allow bursts. The numbers below are examples: size them for your own traffic.
+
+### NGINX
+
+NGINX's [`limit_req`](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html) module is built in. `limit_req_zone` must be in the `http` block. Debian and Ubuntu's `nginx.conf` includes `sites-enabled` inside the `http` block, so there it can go at the top of `/etc/nginx/sites-available/hyperglass`, outside the `server` blocks:
+
+```nginx title="/etc/nginx/sites-available/hyperglass"
+limit_req_zone $binary_remote_addr zone=hyperglass:10m rate=10r/s;
+
+server {
+    # ...
+    limit_req zone=hyperglass burst=50 nodelay;
+    limit_req_status 429;
+    # ...
+}
+```
+
+This allows each client address 10 requests per second on average, plus bursts of up to 50 that are served without delay. Requests over the limit get HTTP 429; without `limit_req_status`, NGINX answers 503. A 10 MB zone holds the state of about 80,000 addresses.
+
+`$binary_remote_addr` is the client address, which is the address that connects to NGINX. Behind a CDN, that is the CDN, so all visitors would share one limit. The [`realip`](https://nginx.org/en/docs/http/ngx_http_realip_module.html) module replaces the client address with the one in a header sent by addresses you trust. It is not built by default: `nginx -V` lists `--with-http_realip_module` when it is. For example, for a CDN that sends `CF-Connecting-IP` from `203.0.113.0/24` and `2001:db8::/32`:
+
+```nginx
+set_real_ip_from 203.0.113.0/24;
+set_real_ip_from 2001:db8::/32;
+real_ip_header CF-Connecting-IP;
+```
+
+Use your CDN's published address ranges. NGINX counts each IPv6 address separately, so a client can spread its requests over the addresses of its /64.
+
+### Caddy
+
+Caddy has no rate limiting of its own. The [`rate_limit`](https://github.com/mholt/caddy-ratelimit) directive comes from a third-party module that is not part of the standard Caddy build: build Caddy with it using [xcaddy](https://github.com/caddyserver/xcaddy), or pick it on Caddy's [download page](https://caddyserver.com/download).
+
+```shell
+xcaddy build --with github.com/mholt/caddy-ratelimit
+```
+
+Then add a zone to the site block in `/etc/caddy/Caddyfile`:
+
+```caddy title="/etc/caddy/Caddyfile"
+lg.example.com:443 {
+    rate_limit {
+        zone hyperglass {
+            key    {remote_host}
+            events 300
+            window 30s
+        }
+    }
+    # ...
+}
+```
+
+This allows each client address 300 requests in any 30-second window. Requests over the limit get HTTP 429 with a `Retry-After` header. The directive is ordered before `basic_auth` by default, so it needs no `order` option.
+
+`{remote_host}` is the address that connects to Caddy. Behind a CDN, use `{client_ip}` as the key instead, and list the CDN's address ranges in the [`trusted_proxies`](https://caddyserver.com/docs/caddyfile/options#trusted-proxies) server option. Caddy then reads the visitor's address from `X-Forwarded-For` on requests from those ranges. Also set [`trusted_proxies_strict`](https://caddyserver.com/docs/caddyfile/options#trusted-proxies-strict) (Caddy 2.8 or later). Without it, Caddy reads `X-Forwarded-For` from the left and uses the first address that is not a trusted proxy. A CDN appends the visitor's address to the right of any `X-Forwarded-For` the client sent, so that first address can be one the client made up, and a client could choose its own key. With it, Caddy reads from the right, so it gets the address the CDN added:
+
+```caddy title="/etc/caddy/Caddyfile"
+{
+    servers {
+        trusted_proxies static 203.0.113.0/24 2001:db8::/32
+        trusted_proxies_strict
+    }
+}
+```
+
+To count each IPv6 /64 as one client, as `query_limit` does, add `ipv6_prefix 64` to the zone. Only builds of the module newer than its v0.1.0 release support it, and `xcaddy build --with github.com/mholt/caddy-ratelimit` installs the latest tagged release, which is v0.1.0 at the time of writing. Build with `--with github.com/mholt/caddy-ratelimit@master`, or with a release later than v0.1.0. v0.1.0 ignores `ipv6_prefix` without an error, so the line has no effect there.

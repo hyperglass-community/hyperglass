@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
+
 ## 3.0.0 - 2026-12-11
 
 Hyperglass 3.0.0 is the first stable release from the community project. It incorporates the Ultraglass 3.6.2 implementation through the staged migration in [#390](https://github.com/hyperglass-community/hyperglass/issues/390), and adds router support, structured results, configuration controls, onboarding and runtime recovery. The Python package, CLI, configuration paths, environment variables and service names remain `hyperglass`. The image is `ghcr.io/hyperglass-community/hyperglass:3.0.0`, and the `latest` tag now points to it.
@@ -543,7 +547,7 @@ Back up `config.yaml`, `devices.yaml` and `directives.yaml`, then read [Migratin
 - @ant-atsyganov wrote the mixed-vendor query type resolution in [Ultraglass #17](https://github.com/WilhelmZA/ultraglass/pull/17), transferred in [#399](https://github.com/hyperglass-community/hyperglass/pull/399).
 - @bronson-calif reported the command injection defect in [#383](https://github.com/hyperglass-community/hyperglass/issues/383) and proposed the first fix in [#382](https://github.com/hyperglass-community/hyperglass/pull/382).
 - @ndegwairungu, @LucaTheHacker, @pva, @mconf248, @sinuscosinustan, @AleksBelytskyi, @Rishi556, @tobiaspal and @ttiot proposed fixes that this release carries in another pull request.
-- [CONTRIBUTORS.md](CONTRIBUTORS.md) lists every contributor, superseded pull request and issue reporter for this release.
+- [CONTRIBUTORS.md](https://github.com/hyperglass-community/hyperglass/blob/main/CONTRIBUTORS.md) lists every contributor, superseded pull request and issue reporter for this release.
 
 ## 2.0.4 - 2024-06-30
 

@@ -1,0 +1,224 @@
+## Device Configuration Parameters
+
+Each configured device may have the following parameters:
+
+| Parameter           | Type            | Default Value | Description                                                                                                                                |
+| :------------------ | :-------------- | :------------ | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`              | String          |               | Display name of the device.                                                                                                                |
+| `description`       | String          |               | Description of the device, displayed as a subtle label.                                                                                    |
+| `avatar`            | String          |               | Path to an avatar/logo image for this site. The file must exist. Hyperglass scales images wider than 512 pixels down to 512 pixels. Used when [`web.location_display_mode`](../config/web-ui.md) is set to `gallery`. |
+| `address`           | String          |               | IPv4 address, IPv6 address, or hostname of the device. A hostname must resolve when Hyperglass starts. |
+| `group`             | String          |               | Group name, used to visually group devices in the UI.                                                                                      |
+| `port`              | Number          | `22`          | TCP port on which to connect to the device.                                                                                                |
+| `platform`          | String          |               | Device platform/OS. Must be a [supported platform](../../platforms.md).                                                                        |
+| `os_version` | String | | The device's software version, such as `15.9(3)M6` or `17.18.02`. Built-in directives use it to pick commands that older releases accept. Quote it in YAML so `15.10` is not read as `15.1`. |
+| `structured_output` | Boolean | `true` on supported platforms | Parsed tables on platforms that have a parser. Omitted or `null` turns it on for those platforms; other platforms return text. Set `false` to return text. See [platform support](../../platforms.md#structured-output). |
+| `vrf` | String | | Run built-in queries in this VRF. Supported on Arista EOS, Arrcus ArcOS, Aruba AOS-CX, NVIDIA Cumulus Linux, Dell OS9 and SmartFabric OS10, Extreme EXOS and VOSS, FRRouting, HPE Comware 7, Huawei VRP, IP Infusion OcNOS, MikroTik RouterOS, PAN-OS, SONiC and VyOS. Built-in query types without a VRF form are hidden. See [VRF queries](#vrf-queries). Define a separate device entry for each VRF. |
+| `directives`        | List of Strings |               | Enable referenced directives configured in the [directives config file](../directives.md). Add a `builtins` entry to disable or select built-in directives, as in the [examples](#examples). |
+| `driver`            | String          | `netmiko`     | Specify which driver to use for this device. Currently, only `netmiko` is supported. HTTP devices use the HTTP client unless `driver` is set. |
+| `driver_config` | Mapping | | Options passed to the connection driver. Values override its defaults. `global_delay_factor` defaults to `0.1`, `1` on MikroTik and `2` on telnet platforms. Raise it for a slow CLI. Built-in MikroTik BGP queries retry a transport read fault once with a higher delay factor. Valid zero-route results complete without retries. |
+| `disable_paging`    | Boolean         | True (`false` on `tnsr`) | Send the driver's paging and terminal width commands, such as `terminal length 0`, after login. Set to `false` when a login policy rejects them; directives must then disable paging themselves, for example with `\| no-more`. TNSR defaults to `false` because its CLI has no `terminal length` command. |
+| `connect_retries` | Number | `3` on `cisco_xr`, `0` on other platforms | Retries when the device drops a new SSH session before login, with `Error reading SSH protocol banner`, `Connection reset by peer` or `Connection refused`. IOS-XR accepts about one new SSH session per second, so back-to-back queries hit this. Each wait doubles from 1 s to at most 4 s, plus up to 1 s of jitter. Retries stop at half of `request_timeout`. A query that fails after the session opens is never retried. Range `0` to `10`; `0` turns retries off. |
+| `ssh_legacy_algorithms` | Boolean | `false` | Also offer SHA-1 key exchange and `ssh-rsa` host key and login signatures, for SSH devices that offer nothing newer, such as Cisco IOS 15 and Extreme EXOS. Hyperglass still prefers stronger algorithms when the device offers them. See [Legacy SSH algorithms](#legacy-ssh-algorithms). |
+| `attrs`             | Mapping         |               | Mapping/dict of variables, as referenced in configured directives.                                                                         |
+| `credential`        | Mapping         |               | Mapping/dict of a [credential configuration](credentials.md). Required on every device, including HTTP devices.     |
+| `http`              | Mapping         |               | Mapping/dict of [HTTP client options](http-device.md), if this device is connected via HTTP.                       |
+| `proxy`             | Mapping         |               | Mapping/dict of [SSH proxy config](ssh-proxy.md) to use for this device's requests.                                |
+
+Hyperglass logs a warning at startup for each device key it does not recognise, for example `driver_args` instead of `driver_config`. The key is ignored, so check the warning for the suggested key. It does the same for keys under `credential`, and says when a key such as `port` belongs at the device level. The warning names the device and the key, never its value.
+
+!!! tip
+
+    Hyperglass ships with predefined [directives](../directives.md) (commands) for the following [platforms](../../platforms.md):
+
+    --8<-- "docs/snippets/platforms-list.md"
+
+    Most built-in ping and traceroute directives set their source address from the following optional `attrs`:
+
+    | Attribute | Value                                                     |
+    | :-------- | :-------------------------------------------------------- |
+    | `source4` | IPv4 address used to source Ping and Traceroute commands. |
+    | `source6` | IPv6 address used to source Ping and Traceroute commands. |
+
+    When a device does not set `source4` or `source6`, or sets it to an empty value, the built-in ping and traceroute commands of that address family run without the source option, and the device selects the source address from its routing table. For example, Cisco IOS runs `ping <target> repeat 5` instead of `ping <target> repeat 5 source <source4>`. On FortiGate, Hyperglass does not send the `execute ping-options source` or `execute traceroute-options source` command. A device that sets the attributes runs the same commands as before.
+
+    Dell OS9 (`dell_force10`) and IP Infusion OcNOS (`ipinfusion_ocnos`) built-ins do not use these attributes. FortiGate (`fortinet`) and HPE Comware 7 (`hp_comware`) use `source6` for IPv6 ping only, because their IPv6 traceroute sets no source address.
+
+    A device with `vrf` set on Arista EOS, FRRouting, Huawei VRP, MikroTik RouterOS, PAN-OS, SONiC or VyOS does not use these attributes, because the VRF command forms do not use them. Aruba AOS-CX, Cumulus Linux, Dell SmartFabric OS10, Extreme EXOS and VOSS, and HPE Comware 7 VRF commands use them when they are set.
+
+    The source attributes are optional only for built-in directives. Hyperglass does not start if a device is missing an attribute that a custom directive references. `hyperglass onboard device` prompts for each attribute the selected platform needs. See [device onboarding](../onboarding.md).
+
+    **Example**
+
+    ```yaml title="devices.yaml" hl_lines="5 6 7"
+    devices:
+        - name: New York, NY
+          address: 192.0.2.1
+          platform: cisco_ios
+          attrs:
+              source4: 192.0.2.1
+              source6: "2001:db8::1"
+          credential:
+              username: you
+              password: your password
+    ```
+
+!!! warning
+
+    If you do not utilize IPv6 in your network, you'll need to create your own directive that only has IPv4 commands.
+
+## Examples
+
+### VRF queries
+
+Set `vrf` on a device to use its built-in VRF command forms. The 16 supported platforms are Arista EOS, Arrcus ArcOS (`arrcus_arcos`), Aruba AOS-CX (`aruba_aoscx`), NVIDIA Cumulus Linux (`cumulus_linux`), Dell OS9 (`dell_force10`) and SmartFabric OS10 (`dell_os10`), Extreme EXOS (`extreme_exos`) and VOSS (`extreme_vsp`), FRRouting, HPE Comware 7 (`hp_comware`), Huawei VRP, IP Infusion OcNOS (`ipinfusion_ocnos`), MikroTik RouterOS, PAN-OS (`paloalto_panos`), SONiC (`sonic`), and VyOS 1.4+ (`vyos`). VyOS 1.3 (`vyos_1_3`) and FortiGate (`fortinet`) have no built-in VRF forms. On PAN-OS, `vrf` names the virtual router.
+
+VRF names accept 1–64 letters, digits, underscores, periods, colons, or hyphens. Hyperglass rejects other characters during configuration validation.
+
+```yaml title="devices.yaml"
+devices:
+    - name: London - Customer A
+      address: 192.0.2.1
+      platform: arista_eos
+      vrf: CUSTOMER_A
+      credential:
+          username: looking-glass
+          password: replace-me
+```
+
+On Huawei VRP, `vrf` names the vpn-instance (`ip vpn-instance CUSTOMER_A`). Hyperglass runs the `display bgp vpnv4 vpn-instance` and `display bgp vpnv6 vpn-instance` forms for BGP queries, and `ping -vpn-instance` and `tracert -vpn-instance` for IPv4 ping and traceroute. IPv6 ping and traceroute use `ping ipv6 vpn-instance` and `tracert ipv6 vpn-instance`, without the dash, which is the form VRP 8 accepts. The VRF forms do not set a source address, so the device picks one from the vpn-instance. `source4` and `source6` are not used.
+
+```yaml title="devices.yaml"
+devices:
+    - name: Johannesburg - Customer A
+      address: 192.0.2.2
+      platform: huawei
+      vrf: CUSTOMER_A
+      credential:
+          username: looking-glass
+          password: replace-me
+```
+
+Define separate device entries with distinct names to offer multiple VRFs on one router. Built-in queries without a VRF form are hidden:
+
+- FRRouting and SONiC: ping and traceroute.
+- Aruba AOS-CX: BGP community.
+- Dell OS9: traceroute.
+- IP Infusion OcNOS: BGP route, AS path and community. Only ping and traceroute remain.
+- PAN-OS: ping and traceroute. Only BGP route remains.
+
+Setting `vrf` on a platform without VRF-capable built-ins, such as FortiGate, causes a configuration error unless built-ins are disabled.
+
+Custom directives must provide their own VRF commands. A device's `vrf` setting does not rewrite arbitrary custom commands. Rules can supply `vrf_command` or `vrf_commands` containing the `{vrf}` placeholder.
+
+### Legacy SSH algorithms
+
+Hyperglass connects with paramiko 5, which does not offer SHA-1 key exchange or `ssh-rsa` signatures. A device that offers only these algorithms fails to connect with `Incompatible ssh peer (no acceptable kex algorithm)` or `Incompatible ssh peer (no acceptable host key)`. A device that predates `rsa-sha2` signatures fails an RSA key login with an authentication error. Cisco IOS 15 and Extreme EXOS are examples. Set `ssh_legacy_algorithms: true` on that device only:
+
+```yaml title="devices.yaml" hl_lines="5"
+devices:
+    - name: Lab IOSv
+      address: 192.0.2.20
+      platform: cisco_ios
+      ssh_legacy_algorithms: true
+      attrs:
+          source4: 192.0.2.20
+          source6: "2001:db8::20"
+      credential:
+          username: you
+          password: your password
+```
+
+The setting adds these algorithms after the default ones:
+
+- Key exchange: `diffie-hellman-group-exchange-sha1`, `diffie-hellman-group14-sha1`, `diffie-hellman-group1-sha1`.
+- Host key and RSA login signature: `ssh-rsa`. When the device does not send `server-sig-algs`, an RSA key logs in with `ssh-rsa`. A device that refuses an `ssh-rsa` login but does not send `server-sig-algs` needs `driver_config.disabled_algorithms: {pubkeys: [ssh-rsa]}`, so the login is signed with `rsa-sha2-512`.
+
+With the option on, Hyperglass uses only the configured credential for that device or SSH proxy: it does not try keys from `~/.ssh`, `~/.ssh/config` or an SSH agent.
+
+The device still negotiates a stronger algorithm when it offers one, except on FortiGate: the netmiko FortiGate driver limits key exchange to its own list, which on paramiko 5 leaves only `diffie-hellman-group-exchange-sha256`. This option does not help a FortiGate that allows only `curve25519-sha256` or ECDH key exchange. Other devices are not changed. The [SSH proxy](ssh-proxy.md) session keeps the defaults unless the proxy sets its own `ssh_legacy_algorithms: true`. To drop one of these algorithms, list it under `driver_config.disabled_algorithms`, for example `{kex: [diffie-hellman-group1-sha1]}`. DSA keys are not supported. Upgrade the device software where possible, because SHA-1 key exchange and `ssh-rsa` are weak.
+
+### Simple
+
+```yaml title="devices.yaml"
+devices:
+    - name: New York, NY
+      address: 192.0.2.1
+      platform: cisco_ios
+      credential:
+          username: you
+          password: your password
+      attrs:
+          source4: 192.0.2.1
+          source6: "2001:db8::1"
+    - name: San Francisco, CA
+      address: 192.0.2.2
+      platform: juniper
+      credential:
+          username: you
+          password: your password
+      attrs:
+          source4: 192.0.2.2
+          source6: "2001:db8::2"
+```
+
+### With Directives
+
+[Docs](../directives.md){ .md-button }
+
+In this example, an additional directive `cisco-show-lldp-neighbors` is added to the built-in directives.
+
+```yaml title="devices.yaml" hl_lines="8 9"
+devices:
+    - name: New York, NY
+      address: 192.0.2.1
+      platform: cisco_ios
+      credential:
+          username: you
+          password: your password
+      directives:
+          - cisco-show-lldp-neighbors
+      attrs:
+          source4: 192.0.2.1
+          source6: "2001:db8::1"
+```
+
+### Disable Built-in Directives
+
+[Docs](../directives.md){ .md-button }
+
+In this example, _only_ the `cisco-show-lldp-neighbors` directive will be available. Built-in directives are disabled.
+
+```yaml title="devices.yaml" hl_lines="8 9 10"
+devices:
+    - name: New York, NY
+      address: 192.0.2.1
+      platform: cisco_ios
+      credential:
+          username: you
+          password: your password
+      directives:
+          - builtins: false
+          - cisco-show-lldp-neighbors
+```
+
+### Enable Specific Built-in Directives
+
+[Docs](../directives.md){ .md-button }
+
+In this example, only specified built-in directives are made available.
+
+```yaml title="devices.yaml" hl_lines="8 9"
+devices:
+    - name: New York, NY
+      address: 192.0.2.1
+      platform: cisco_ios
+      credential:
+          username: you
+          password: your password
+      directives:
+          - builtins: [bgp_route, traceroute]
+      attrs:
+          source4: 192.0.2.1
+          source6: "2001:db8::1"
+```
