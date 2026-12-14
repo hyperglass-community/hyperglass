@@ -396,6 +396,7 @@ describe('copied traceroute hops match the table', () => {
     rtt1: null,
     rtt2: null,
     rtt3: null,
+    extra_rtts: [],
     loss_pct: null,
     sent_count: null,
     last_rtt: null,

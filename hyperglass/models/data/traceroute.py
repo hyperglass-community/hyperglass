@@ -24,9 +24,16 @@ class TracerouteHop(HyperglassModel):
     rtt1: t.Optional[float] = None
     rtt2: t.Optional[float] = None
     rtt3: t.Optional[float] = None
+    # Keep the original three fields for clients, including timeout positions.
+    extra_rtts: t.List[t.Optional[float]] = []
+
+    @property
+    def replies(self) -> t.List[float]:
+        """All successful probes, including sub-millisecond and zero values."""
+        return [v for v in (self.rtt1, self.rtt2, self.rtt3, *self.extra_rtts) if v is not None]
 
     # MikroTik-specific statistics
-    loss_pct: t.Optional[int] = None
+    loss_pct: t.Optional[float] = None
     sent_count: t.Optional[int] = None
     last_rtt: t.Optional[float] = None
     best_rtt: t.Optional[float] = None
@@ -61,7 +68,7 @@ class TracerouteHop(HyperglassModel):
         derive them here; loss needs `sent_count` (probes on the line, timeouts
         included) because a missing RTT alone cannot tell a timeout from no probe.
         """
-        rtts = [rtt for rtt in (self.rtt1, self.rtt2, self.rtt3) if rtt is not None]
+        rtts = self.replies
         if self.last_rtt is None and rtts:
             self.last_rtt = rtts[-1]
         if self.best_rtt is None and rtts:
@@ -82,15 +89,13 @@ class TracerouteHop(HyperglassModel):
     @property
     def avg_rtt(self) -> t.Optional[float]:
         """Calculate average RTT from available measurements."""
-        rtts = [rtt for rtt in [self.rtt1, self.rtt2, self.rtt3] if rtt is not None]
+        rtts = self.replies
         return sum(rtts) / len(rtts) if rtts else None
 
     @property
     def is_timeout(self) -> bool:
         """Check if this hop is a timeout (no IP and no RTTs)."""
-        return self.ip_address is None and all(
-            rtt is None for rtt in [self.rtt1, self.rtt2, self.rtt3]
-        )
+        return self.ip_address is None and not self.replies
 
     @property
     def asn_display(self) -> str:
@@ -124,7 +129,7 @@ class TracerouteResult(HyperglassModel):
     @property
     def hop_count(self) -> int:
         """Total number of hops."""
-        return len(self.hops)
+        return len({hop.hop_number for hop in self.hops})
 
     @property
     def unique_asns(self) -> t.List[str]:

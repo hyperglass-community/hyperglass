@@ -110,7 +110,7 @@ class MikrotikGarbageOutput(OutputPlugin):
         processed_lines: t.List[str] = []
 
         # Regex to extract LOSS% and SENT count following it: e.g. '0%    3'
-        sent_re = re.compile(r"(\d+)%\s+(\d+)\b")
+        sent_re = re.compile(r"(\d+(?:\.\d+)?)%\s+(\d+)\b")
 
         max_rows = max(len(t) for t in tables)
 

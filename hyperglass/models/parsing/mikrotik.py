@@ -478,7 +478,9 @@ class MikrotikTracerouteTable(MikrotikBase):
                     if len(parts) < 7:
                         continue
 
-                    loss_pct = int(parts[1].rstrip("%"))
+                    loss_pct = float(parts[1].removesuffix("%"))
+                    if not 0 <= loss_pct <= 100:
+                        raise ValueError("Loss outside 0–100%")
                     sent_count = int(parts[2])
 
                     # Parse RTT values
@@ -584,7 +586,7 @@ class MikrotikTracerouteHop(MikrotikBase):
     hostname: t.Optional[str] = None
 
     # MikroTik-specific statistics
-    loss_pct: t.Optional[int] = None
+    loss_pct: t.Optional[float] = None
     sent_count: t.Optional[int] = None
     last_rtt: t.Optional[float] = None
     avg_rtt: t.Optional[float] = None

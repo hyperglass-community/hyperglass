@@ -48,6 +48,7 @@ export const TracerouteCell = (props: TracerouteCellProps): JSX.Element => {
     country: mono(data.value),
     rir: mono(data.value),
     allocated: mono(data.value),
+    extra_rtts: null,
     rtt1: null, // Not displayed directly in table
     rtt2: null, // Not displayed directly in table
     rtt3: null, // Not displayed directly in table

@@ -59,3 +59,46 @@ def test_mikrotik_traceroute_stays_text_when_structured_output_is_off():
     result = TraceroutePluginMikrotik().process(output=tuple(raw), query=query)
     assert not isinstance(result, TracerouteResult)
     assert isinstance(result, tuple) and "1.1.1.1" in result[0]
+
+
+def test_all_probes_contribute_to_statistics():
+    for parse in (parse_standard_traceroute, parse_frr_traceroute):
+        result = parse(
+            "1 192.0.2.1 1 ms 2 ms 3 ms * *\n2 * * * 192.0.2.2 0 ms 8 ms",
+            "192.0.2.2",
+            "test",
+        )
+        first, second = result.hops
+        assert (first.sent_count, first.loss_pct, first.avg_rtt) == (5, 40, 2)
+        assert first.extra_rtts == [None, None]
+        assert (second.sent_count, second.loss_pct, second.avg_rtt) == (5, 60, 4)
+        assert (second.best_rtt, second.worst_rtt, second.last_rtt) == (0, 8, 8)
+        assert not second.is_timeout
+
+
+def test_multipath_keeps_rtts_and_timeouts_separate():
+    for parse in (parse_standard_traceroute, parse_frr_traceroute):
+        text = "1 a (2001:db8::1) 1 ms b (2001:db8::2) 40 ms * 2001:db8::1 3 ms"
+        result = parse(text, "2001:db8::3", "test")
+        assert result.hop_count == 1
+        a, b, timeout = result.hops
+        assert (a.ip_address, a.hostname, a.sent_count, a.avg_rtt) == ("2001:db8::1", "a", 2, 2)
+        assert (b.ip_address, b.hostname, b.sent_count, b.avg_rtt) == ("2001:db8::2", "b", 1, 40)
+        assert timeout.is_timeout and timeout.sent_count == 1
+        assert result.raw_output == text
+
+
+def test_mikrotik_preserves_decimal_loss_and_following_hop_numbers():
+    text = (
+        "# ADDRESS LOSS SENT LAST AVG BEST WORST STD-DEV\n"
+        "0 192.0.2.1 33.3% 3 4ms 2 1 4 0.1\n"
+        "1 192.0.2.2 0% 3 1ms 1 1 1 0"
+    )
+    query = SimpleNamespace(
+        query_target="192.0.2.2", device=SimpleNamespace(structured_output=True, name="lab")
+    )
+    result = TraceroutePluginMikrotik().process(output=(text,), query=query)
+    assert [(h.hop_number, h.ip_address, h.loss_pct) for h in result.hops] == [
+        (1, "192.0.2.1", 33.3),
+        (2, "192.0.2.2", 0),
+    ]

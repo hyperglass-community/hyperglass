@@ -73,6 +73,7 @@ const blankHop: TracerouteHop = {
   rtt1: null,
   rtt2: null,
   rtt3: null,
+  extra_rtts: [],
   loss_pct: null,
   sent_count: null,
   last_rtt: null,

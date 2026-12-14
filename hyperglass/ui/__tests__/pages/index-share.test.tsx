@@ -109,6 +109,7 @@ function tracerouteResult(hostname: string): Result {
     rtt1: 1,
     rtt2: 1,
     rtt3: 1,
+    extra_rtts: [],
     loss_pct: 0,
     sent_count: 3,
     last_rtt: 1,
