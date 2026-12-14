@@ -2,6 +2,23 @@
 
 Hyperglass is maintained by the community. Contributions must preserve deployment compatibility for the Python package, CLI and configuration interfaces.
 
+## Start with an issue
+
+Every pull request needs a linked issue that a maintainer has accepted. We don't review or merge pull requests without one.
+
+We don't want you to spend hours on a pull request we can't merge, because it solves a problem we see differently, overlaps other work, or takes an approach we can't maintain. Agreeing on the problem and the approach in an issue first is cheap for both of us, and it means the time you put into code goes into a change we can accept.
+
+1. Search the [open issues](https://github.com/hyperglass-community/hyperglass/issues) for the problem or feature first.
+2. If there is none, open an issue that describes the problem or the change you want to make. Say in the issue if you want to work on it yourself.
+3. Wait until a maintainer accepts the issue by adding the `accepted` label, then open your pull request.
+4. Link the issue in the pull request description with a closing keyword, for example `Closes #123`, so GitHub links the two.
+
+Merging a pull request closes every issue it links with a closing keyword. If your change covers only part of a larger issue, say so in that issue: a maintainer creates a sub-issue for your part and accepts it, and your pull request closes the sub-issue. A `Part of #123` reference only mentions the issue and doesn't link it, so it doesn't satisfy the check on its own.
+
+The `Accepted issue` check fails until the pull request closes an open issue with the `accepted` label. It doesn't re-run when the label is added later: edit the pull request description, or ask a maintainer to re-run it. If you already opened a pull request without an issue, open the issue now and link it. We review the pull request once the issue is accepted.
+
+Pull requests from maintainers and from Renovate are exempt from the check.
+
 ## Before opening a pull request
 
 - Read the relevant documentation and tests before changing behaviour.
@@ -10,6 +27,7 @@ Hyperglass is maintained by the community. Contributions must preserve deploymen
 - Update the documentation when configuration, installation, or user-visible behaviour changes.
 - Remove credentials, tokens, private keys, and private network details from examples and issue reports.
 - Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue or pull request.
+- Sign every commit. `main` requires verified signatures, so we don't merge pull requests with unsigned commits. See GitHub's guide to [signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
 ## Pull request scope
 
