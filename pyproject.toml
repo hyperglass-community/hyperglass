@@ -127,7 +127,7 @@ packages = ["hyperglass"]
 check = {cmd = "task lint && task ui-lint", help = "Run all lint checks"}
 docs = {cmd = "zensical serve", help = "Serve the documentation locally"}
 docs-build = {cmd = "zensical build --strict", help = "Build the documentation, failing on warnings"}
-docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_list;print(create_platform_list())'"}
+docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_snippets;print(create_platform_snippets())'"}
 format = {cmd = "ruff format hyperglass", help = "Format Python with Ruff"}
 lint = {cmd = "ruff check hyperglass", help = "Run Ruff Linter"}
 sort = {cmd = "ruff check --select I --fix hyperglass", help = "Sort Python imports with Ruff"}
