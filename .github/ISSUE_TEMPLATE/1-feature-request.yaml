@@ -6,7 +6,7 @@ body:
     attributes:
       value: >
         If the answer to any of these questions is "no", your feature request will most likely be rejected (but may still be considered).
-          - Is the new feature _only_ applicable to one [platform](https://github.com/hyperglass-community/hyperglass/tree/main/docs/content/platforms.md)?
+          - Is the new feature _only_ applicable to one [platform](https://github.com/hyperglass-community/hyperglass/tree/main/docs/content/reference/platforms.md)?
           - Would the new feature work only on mobile, or only on desktop?
           - Would the new feature only support IPv4, or IPv6?
           - Is the new feature something that can be reasonably customised by Hyperglass users?

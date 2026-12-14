@@ -110,7 +110,7 @@ def test_sample_config_validates(tmp_path):
 
 
 def test_docs_embed_the_sample_config():
-    docs = SAMPLE.parents[1] / "docs/content/configuration/config/complete-config.md"
+    docs = SAMPLE.parents[1] / "docs/content/reference/complete-config.md"
     section = docs.read_text().split("## Complete Example Configuration", 1)[1]
     assert '--8<-- ".samples/sample_config.yaml"' in section.splitlines()
     # The sample is included, not copied: no top-level key of it may be pasted here.

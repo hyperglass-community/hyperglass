@@ -8,50 +8,60 @@ extra_css = ["stylesheets/extra.css"]
 
 nav = [
   { "Introduction" = "index.md" },
-  { "User Guide" = "user-guide.md" },
-  { "Installation" = [
-    { "Installation" = "installation/index.md" },
-    { "Using Docker" = "installation/docker.md" },
-    { "Manual Installation" = "installation/manual.md" },
-    { "Environment Variables" = "installation/environment-variables.md" },
-    { "Reverse Proxy" = "installation/reverse-proxy.md" },
-    { "Upgrading Hyperglass" = "installation/upgrading.md" },
+  { "Getting started" = [
+    { "Quick start" = "getting-started/quick-start.md" },
   ] },
-  { "Configuration" = [
-    { "Overview" = "configuration/overview.md" },
-    { "Config File" = [
-      { "Config File" = "configuration/config/index.md" },
-      { "Complete Configuration Reference" = "configuration/config/complete-config.md" },
-      { "API Docs" = "configuration/config/api-docs.md" },
-      { "Caching" = "configuration/config/caching.md" },
-      { "Logging & Webhooks" = "configuration/config/logging.md" },
-      { "Messages" = "configuration/config/messages.md" },
-      { "Health & Monitoring" = "configuration/config/monitoring.md" },
-      { "Query Rate Limit" = "configuration/config/query-limit.md" },
-      { "Share Snapshots" = "configuration/config/share.md" },
-      { "Structured Output" = "configuration/config/structured-output.md" },
-      { "Web UI" = "configuration/config/web-ui.md" },
+  { "Install & operate" = [
+    { "Installation" = "install/index.md" },
+    { "Using Docker" = "install/docker.md" },
+    { "Manual installation" = "install/manual.md" },
+    { "Reverse proxy" = "install/reverse-proxy.md" },
+    { "Upgrading" = "install/upgrading.md" },
+    { "Health & monitoring" = "install/monitoring.md" },
+    { "Caching" = "install/caching.md" },
+    { "Query rate limit" = "install/query-limit.md" },
+  ] },
+  { "Configure" = [
+    { "Overview" = "configure/index.md" },
+    { "Config file" = [
+      { "Config file" = "configure/config/index.md" },
+      { "API docs" = "configure/config/api-docs.md" },
+      { "Logging & webhooks" = "configure/config/logging.md" },
+      { "Messages" = "configure/config/messages.md" },
+      { "Share snapshots" = "configure/config/share.md" },
+      { "Structured output" = "configure/config/structured-output.md" },
+      { "Web UI" = "configure/config/web-ui.md" },
     ] },
-    { "Devices File" = [
-      { "Devices File" = "configuration/devices/index.md" },
-      { "Credentials" = "configuration/devices/credentials.md" },
-      { "HTTP Device" = "configuration/devices/http-device.md" },
-      { "SSH Proxy" = "configuration/devices/ssh-proxy.md" },
+    { "Devices file" = [
+      { "Devices file" = "configure/devices/index.md" },
+      { "Credentials" = "configure/devices/credentials.md" },
+      { "HTTP device" = "configure/devices/http-device.md" },
+      { "SSH proxy" = "configure/devices/ssh-proxy.md" },
+      { "Device onboarding" = "configure/devices/onboarding.md" },
     ] },
-    { "Directives File" = "configuration/directives.md" },
-    { "Device Onboarding" = "configuration/onboarding.md" },
-    { "Data Sent to Third Parties" = "configuration/third-party-data.md" },
-    { "Examples" = [
-      { "Quick Start Examples" = "configuration/examples/quick-start.md" },
-      { "Basic Configuration" = "configuration/examples/basic-configuration.md" },
-      { "Add Your Own Command" = "configuration/examples/add-your-own-command.md" },
-      { "Customize the UI" = "configuration/examples/customize-the-ui.md" },
+    { "Directives file" = [
+      { "Directives file" = "configure/directives/index.md" },
+      { "Add your own command" = "configure/directives/add-your-own-command.md" },
     ] },
   ] },
-  { "Platforms" = "platforms.md" },
-  { "Plugins" = "plugins.md" },
-  { "Changelog" = "changelog.md" },
-  { "License" = "license.md" },
+  { "Use" = [
+    { "User guide" = "use/user-guide.md" },
+  ] },
+  { "Reference" = [
+    { "Complete configuration" = "reference/complete-config.md" },
+    { "Platforms" = "reference/platforms.md" },
+    { "Environment variables" = "reference/environment-variables.md" },
+    { "Data sent to third parties" = "reference/third-party-data.md" },
+  ] },
+  { "Extend" = [
+    { "Plugins" = "extend/plugins.md" },
+  ] },
+  { "Project" = [
+    { "Changelog" = "project/changelog.md" },
+    { "Security" = "project/security.md" },
+    { "Contributors" = "project/contributors.md" },
+    { "License" = "project/license.md" },
+  ] },
 ]
 
 [project.theme]
