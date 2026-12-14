@@ -15,7 +15,7 @@ We don't want you to spend hours on a pull request we can't merge, because it so
 
 Merging a pull request closes every issue it links with a closing keyword. If your change covers only part of a larger issue, say so in that issue: a maintainer creates a sub-issue for your part and accepts it, and your pull request closes the sub-issue. A `Part of #123` reference only mentions the issue and doesn't link it, so it doesn't satisfy the check on its own.
 
-The `Linked issue` check fails until the pull request closes an open issue with the `accepted` label. It doesn't re-run when the label is added later: edit the pull request description, or ask a maintainer to re-run it. If you already opened a pull request without an issue, open the issue now and link it. We review the pull request once the issue is accepted.
+The `Accepted issue` check fails until the pull request closes an open issue with the `accepted` label. It doesn't re-run when the label is added later: edit the pull request description, or ask a maintainer to re-run it. If you already opened a pull request without an issue, open the issue now and link it. We review the pull request once the issue is accepted.
 
 Pull requests from maintainers and from Renovate are exempt from the check.
 
