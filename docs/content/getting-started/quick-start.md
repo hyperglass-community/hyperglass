@@ -1,10 +1,10 @@
 ---
-title: Quick Start Configuration Examples
+title: Quick start
 description: Common configuration patterns and examples to get started quickly
 ---
 
 
-# Quick Start Configuration Examples
+# Quick start
 
 Here are common configuration patterns to get you started with Hyperglass. For the full list of options, see the [Complete Configuration Reference](../reference/complete-config.md).
 

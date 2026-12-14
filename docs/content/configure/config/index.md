@@ -1,5 +1,5 @@
 ---
-title: Configuration File
+title: Config file
 description: Hyperglass config.yaml file reference
 ---
 
