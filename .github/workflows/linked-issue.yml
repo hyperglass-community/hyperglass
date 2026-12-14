@@ -2,13 +2,18 @@ name: Linked issue
 
 # Checks that a pull request closes an issue a maintainer has accepted, as
 # CONTRIBUTING.md requires. A maintainer accepts an issue by adding the
-# `accepted` label. Pull requests from maintainers and bots are exempt.
+# `accepted` label. Pull requests from maintainers and Renovate are exempt.
 #
-# Only reads the event and the API, so `pull_request` is enough, also for forks.
+# pull_request_target runs in the base repository from main's copy of this
+# workflow, without waiting for approval on a first-time contributor's pull
+# request, and a pull request can't change the check. It must never check out
+# or run pull request code: it only reads the event and the API, and passes
+# event fields to the script through environment variables.
+#
 # Adding the label later doesn't re-run this check: edit the pull request
 # description or re-run the job.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, reopened, edited, synchronize, ready_for_review]
 
 permissions: {}
@@ -21,6 +26,7 @@ jobs:
   check:
     name: Accepted issue
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       issues: read
       pull-requests: read
@@ -32,10 +38,10 @@ jobs:
           REPO: ${{ github.event.repository.name }}
           NUMBER: ${{ github.event.pull_request.number }}
           ASSOCIATION: ${{ github.event.pull_request.author_association }}
-          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          if [[ "$AUTHOR_TYPE" == "Bot" ]]; then
-            echo "Opened by a bot: no issue required."
+          if [[ "$AUTHOR" == "renovate[bot]" ]]; then
+            echo "Opened by Renovate: no issue required."
             exit 0
           fi
           case "$ASSOCIATION" in
@@ -50,13 +56,19 @@ jobs:
               repository(owner: $owner, name: $repo) {
                 pullRequest(number: $number) {
                   closingIssuesReferences(first: 25) {
-                    nodes { number state labels(first: 50) { nodes { name } } }
+                    nodes {
+                      number
+                      state
+                      repository { nameWithOwner }
+                      labels(first: 50) { nodes { name } }
+                    }
                   }
                 }
               }
             }' \
             -f owner="$OWNER" -f repo="$REPO" -F number="$NUMBER" \
             --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[]
+                   | select(.repository.nameWithOwner == "\($ENV.OWNER)/\($ENV.REPO)")
                    | select(.state == "OPEN")
                    | select(any(.labels.nodes[]; .name == "accepted"))
                    | .number] | map("#\(.)") | join(", ")')
