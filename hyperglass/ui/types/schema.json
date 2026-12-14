@@ -550,6 +550,17 @@
     "QueryResponse": {
       "description": "Looking glass response",
       "properties": {
+        "cache_remaining": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds left in the query cache."
+        },
         "cached": {
           "description": "`true` if the response is from a previously cached query.",
           "type": "boolean"
@@ -643,6 +654,7 @@
         "keywords",
         "timestamp",
         "format",
+        "cache_remaining",
         "refresh_in"
       ],
       "title": "Query Response",
@@ -1434,6 +1446,19 @@
             }
           ]
         },
+        "extra_rtts": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "array"
+        },
         "hop_number": {
           "type": "integer"
         },
@@ -1470,7 +1495,7 @@
         "loss_pct": {
           "anyOf": [
             {
-              "type": "integer"
+              "type": "number"
             },
             {
               "type": "null"
@@ -1566,6 +1591,7 @@
         "rtt1",
         "rtt2",
         "rtt3",
+        "extra_rtts",
         "loss_pct",
         "sent_count",
         "last_rtt",
