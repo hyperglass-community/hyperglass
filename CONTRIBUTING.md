@@ -7,11 +7,13 @@ Hyperglass is maintained by the community. Contributions must preserve deploymen
 Every pull request needs a linked issue that a maintainer has accepted. We don't review or merge pull requests without one.
 
 1. Search the [open issues](https://github.com/hyperglass-community/hyperglass/issues) for the problem or feature first.
-2. If there is none, open an issue that describes the problem or the change you want to make.
-3. Wait until a maintainer accepts the issue, by assigning it or saying so in a comment, before you open a pull request.
-4. Link the issue in the pull request description, for example `Closes #123`.
+2. If there is none, open an issue that describes the problem or the change you want to make. Say in the issue if you want to work on it yourself.
+3. Wait until a maintainer accepts the issue by adding the `accepted` label, then open your pull request.
+4. Link the issue in the pull request description with a closing keyword, for example `Closes #123`, so GitHub links the two.
 
-This lets us agree on the problem and the approach before you spend time on code. Renovate's dependency updates are the only exception.
+The `Linked issue` check fails until the pull request closes an open issue with the `accepted` label. It doesn't re-run when the label is added later: edit the pull request description, or ask a maintainer to re-run it. If you already opened a pull request without an issue, open the issue now and link it. We review the pull request once the issue is accepted.
+
+This lets us agree on the problem and the approach before you spend time on code. Pull requests from maintainers and from Renovate are exempt from the check.
 
 ## Before opening a pull request
 
@@ -21,7 +23,7 @@ This lets us agree on the problem and the approach before you spend time on code
 - Update the documentation when configuration, installation, or user-visible behaviour changes.
 - Remove credentials, tokens, private keys, and private network details from examples and issue reports.
 - Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md), not in a public issue or pull request.
-- Sign every commit. `main` only accepts commits with a verified signature, so a pull request with an unsigned commit cannot be merged. See GitHub's guide to [signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
+- Sign every commit. `main` requires verified signatures, so we don't merge pull requests with unsigned commits. See GitHub's guide to [signing commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
 ## Pull request scope
 

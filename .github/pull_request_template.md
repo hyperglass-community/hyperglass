@@ -10,7 +10,7 @@
 
 # Related Issues
 
-<!-- Link the accepted issue this pull request resolves, for example "Closes #123". Pull requests without an accepted issue are not reviewed. See https://github.com/hyperglass-community/hyperglass/blob/main/CONTRIBUTING.md#start-with-an-issue -->
+<!-- Link the accepted issue this pull request resolves with a closing keyword, for example "Closes #123". Pull requests without an issue labeled `accepted` are not reviewed. See https://github.com/hyperglass-community/hyperglass/blob/main/CONTRIBUTING.md#start-with-an-issue -->
 
 # Motivation and Context
 
