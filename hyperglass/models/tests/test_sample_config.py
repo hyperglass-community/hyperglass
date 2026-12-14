@@ -110,7 +110,12 @@ def test_sample_config_validates(tmp_path):
 
 
 def test_docs_embed_the_sample_config():
-    docs = SAMPLE.parents[1] / "docs/content/configuration/config/complete-config.mdx"
+    docs = SAMPLE.parents[1] / "docs/content/configuration/config/complete-config.md"
     section = docs.read_text().split("## Complete Example Configuration", 1)[1]
-    block = section.split('```yaml filename="config.yaml"\n', 1)[1].split("```\n", 1)[0]
-    assert block == SAMPLE.read_text(), "Copy .samples/sample_config.yaml into complete-config.mdx"
+    assert '--8<-- ".samples/sample_config.yaml"' in section.splitlines()
+    # The sample is included, not copied: no top-level key of it may be pasted here.
+    keys = set(yaml.safe_load(SAMPLE.read_text()))
+    pasted = [
+        line for line in section.splitlines() if line.split(":", 1)[0] in keys and ":" in line
+    ]
+    assert not pasted, f"Do not copy the sample config into the page: {pasted}"

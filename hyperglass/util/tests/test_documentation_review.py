@@ -25,19 +25,31 @@ def test_public_credit_and_original_author():
 
 
 def test_my_ip_example_matches_its_description():
-    text = (ROOT / "docs/content/configuration/config/web-ui.mdx").read_text()
+    text = (ROOT / "docs/content/configuration/config/web-ui.md").read_text()
     block = re.search(r"```yaml[^\n]*\n(.*?)```", text, re.S).group(1)
     assert yaml.safe_load(block)["web"]["my_ip"] == "server"
 
 
 def test_support_bundle_documentation_matches_format(tmp_path):
-    text = (ROOT / "docs/content/configuration/config/logging.mdx").read_text()
+    text = (ROOT / "docs/content/configuration/config/logging.md").read_text()
     bundle = build_support_bundle([tmp_path])
     assert f"format `{bundle['format']}`" in text
     assert bundle["redaction"] in text
     assert "unclassified_text" in text
     assert "[REDACTED]" in text
     assert not (ROOT / "docs/ultraglass-history.md").exists()
+
+
+def test_no_mdx_left_in_docs():
+    content = ROOT / "docs/content"
+    assert not list(content.rglob("*.mdx"))
+    # A JS-style import, not the Python `import` that code samples legitimately use.
+    forbidden = re.compile(
+        r"""^import .* from ["']|\{/\*|<Callout|<Cards|<DocsButton|<Steps|<Color|className=""",
+        re.M,
+    )
+    offenders = [str(p) for p in content.rglob("*.md") if forbidden.search(p.read_text())]
+    assert not offenders, offenders
 
 
 def version_module():
@@ -51,7 +63,7 @@ def test_every_version_target_matches_current_source():
     module = version_module()
     assert len(module.UPGRADES) == 5
     for name, path, pattern in module.UPGRADES:
-        expected = 4 if name == "docker.mdx" else 1
+        expected = 4 if name == "docker.md" else 1
         matches = sum(len(pattern.findall(line)) for line in path.read_text().splitlines())
         assert matches == expected, name
 
