@@ -53,6 +53,12 @@ export type LGQueryResult = QueryObserverResult<QueryResponse, Response | QueryR
    * last response didn't say, such as an error.
    */
   refreshAt: number | null;
+  /**
+   * When the server's cached copy of the last response expires, in milliseconds since the
+   * epoch: its `cache_expires_in` after it arrived. `null` when the response didn't say,
+   * such as an error, or the cache entry was gone or had no expiry.
+   */
+  cacheExpiresAt: number | null;
 };
 
 /**
@@ -255,6 +261,11 @@ export function useLGQuery(
   }, [refetch, refreshEnabled, refreshAtOf]);
 
   const refreshAt = refreshAtOf(result.data, result.dataUpdatedAt);
+  // Counted from when the response arrived, like `refreshAt`, so a result rendered again
+  // later (a reopened accordion, a remount) counts down from the same moment.
+  const cacheExpiresIn = result.data?.cache_expires_in;
+  const cacheExpiresAt =
+    typeof cacheExpiresIn === 'number' ? result.dataUpdatedAt + cacheExpiresIn * 1000 : null;
 
-  return { ...result, requery, refreshAt };
+  return { ...result, requery, refreshAt, cacheExpiresAt };
 }

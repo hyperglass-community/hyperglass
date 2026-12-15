@@ -550,6 +550,17 @@
     "QueryResponse": {
       "description": "Looking glass response",
       "properties": {
+        "cache_expires_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds until the cached result of this query expires, read after the response was cached or found in the cache. `null` when the cache entry is gone or has no expiry. Only on successful responses."
+        },
         "cached": {
           "description": "`true` if the response is from a previously cached query.",
           "type": "boolean"
@@ -643,7 +654,8 @@
         "keywords",
         "timestamp",
         "format",
-        "refresh_in"
+        "refresh_in",
+        "cache_expires_in"
       ],
       "title": "Query Response",
       "type": "object"

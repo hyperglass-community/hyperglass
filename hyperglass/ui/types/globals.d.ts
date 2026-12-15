@@ -47,15 +47,17 @@ export declare global {
 
   /**
    * A query response, or an error response in the same shape. Only successful
-   * responses have `refresh_in`, which is `null` when forced refresh is disabled.
+   * responses have `refresh_in`, which is `null` when forced refresh is disabled, and
+   * `cache_expires_in`, which is `null` when the cache entry is gone or has no expiry.
    */
   type QueryResponse = Omit<
     import('./generated').QueryResponse,
-    'level' | 'output' | 'refresh_in' | 'enrichment_generation'
+    'level' | 'output' | 'refresh_in' | 'cache_expires_in' | 'enrichment_generation'
   > & {
     level: ResponseLevel;
     output: string | AllStructuredResponses;
     refresh_in?: number | null;
+    cache_expires_in?: number | null;
     enrichment_generation?: string | null;
   };
 

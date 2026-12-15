@@ -60,7 +60,7 @@ Controls how Hyperglass caches query responses to improve performance.
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `cache.timeout` | Integer | `120` | Cache timeout in seconds. How long responses are cached. |
-| `cache.show_text` | Boolean | `true` | Whether to show cache timeout countdown to users. |
+| `cache.show_text` | Boolean | `true` | Whether to show cached results with an icon and a countdown of the time the cache entry has left. |
 | `cache.refresh.enable` | Boolean | `false` | Let a query sent with `force` run a cached query on the device again. The UI's requery button then sends `force`. See [Forced refresh](../install/caching.md#forced-refresh). |
 | `cache.refresh.min_interval` | Integer | `30` | Minimum seconds between runs of one query through `force`. Must be greater than 0 and less than `cache.timeout` when refresh is enabled. |
 
