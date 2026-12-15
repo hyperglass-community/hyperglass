@@ -65,26 +65,33 @@ nav = [
 ]
 
 [project.theme]
-logo = "hyperglass-icon-light.svg"
+logo = "hyperglass-icon-dark.svg"
 favicon = "img/favicon.ico"
 features = ["content.code.copy"]
 
 # Follow the system colour scheme by default; the header toggle cycles
-# system -> light -> dark and remembers the choice.
+# system -> light -> dark and remembers the choice. "custom" colours are the
+# Hyperglass red, defined in stylesheets/extra.css.
 [[project.theme.palette]]
 media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun-moon"
 toggle.name = "Switch to light mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/sun"
 toggle.name = "Switch to dark mode"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "custom"
+accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
