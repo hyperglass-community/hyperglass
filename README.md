@@ -8,7 +8,7 @@
   <h3>The network looking glass that tries to make the internet better.</h3>
   <br/>
 
-[**Documentation**](docs/content/index.md)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[**Live Demo**](https://demo.hyperglass.dev/)
+[**Documentation**](https://hyperglass.dev/)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[**Live Demo**](https://demo.hyperglass.dev/)
 
 [![CI](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml) [![Coverage](https://coveralls.io/repos/github/hyperglass-community/hyperglass/badge.svg?branch=main)](https://coveralls.io/github/hyperglass-community/hyperglass?branch=main)
 
@@ -36,7 +36,7 @@ hyperglass onboard directive core1   # optional: build and test a custom command
 | `onboard check` | Reads the configuration afresh and reports structured output, RPKI, cache, enrichment, server DNS, My IP, self-hosted fonts and per-device settings. | A PASS/OFF/UNKNOWN table with a `Set:` line for every suggested change, as a dotted config path you paste into YAML. |
 | `onboard directive DEVICE` | Takes a directive ID, a command template with `{target}`, a target rule and a test target. Runs it once on the device. | A tested custom directive saved to `directives.yaml`, ready to add to the device's `directives` list. |
 
-Every command accepts `--json` for scripting. Restart Hyperglass after a save so it loads the new entry. The full walkthrough with example sessions is in the [device onboarding guide](docs/content/configuration/onboarding.md).
+Every command accepts `--json` for scripting. Restart Hyperglass after a save so it loads the new entry. The full walkthrough with example sessions is in the [device onboarding guide](https://hyperglass.dev/configure/devices/onboarding/).
 
 ## Features
 
@@ -119,7 +119,7 @@ Hyperglass ships directives and parsers for these 26 platforms. Netmiko provides
 | VyOS 1.4+ | `vyos` | Yes | Yes | Yes |  |
 | VyOS 1.3 | `vyos_1_3` | Text | Yes | No |  |
 
-Platform keys, per-platform notes and known limits are in the [platforms guide](docs/content/platforms.md).
+Platform keys, per-platform notes and known limits are in the [platforms guide](https://hyperglass.dev/reference/platforms/).
 
 ## Quick start
 
@@ -143,22 +143,20 @@ Open `http://localhost:8001` once the containers are up. The sample device retur
 
 ### Manual installation
 
-Manual installation needs Python 3.11 or later and Redis 7. Install the `ui` extra for the web UI, with Node.js 22.13 and pnpm 11 for the frontend build. The optional `performance` extra enables `uvloop`. The full procedure is in the [manual installation guide](docs/content/installation/manual.md).
+Manual installation needs Python 3.11 or later and Redis 7. Install the `ui` extra for the web UI, with Node.js 22.13 and pnpm 11 for the frontend build. The optional `performance` extra enables `uvloop`. The full procedure is in the [manual installation guide](https://hyperglass.dev/install/manual/).
 
 ## Documentation
 
-- [Documentation home](docs/content/index.md)
-- [Installation](docs/content/installation/index.md)
-- [Device onboarding](docs/content/configuration/onboarding.md)
-- [User guide](docs/content/user-guide.md)
-- [Configuration](docs/content/configuration/overview.md)
-- [Supported platforms](docs/content/platforms.md)
-- [Plugins](docs/content/plugins.md)
+- [Documentation home](https://hyperglass.dev/)
+- [Installation](https://hyperglass.dev/install/)
+- [Device onboarding](https://hyperglass.dev/configure/devices/onboarding/)
+- [User guide](https://hyperglass.dev/use/user-guide/)
+- [Configuration](https://hyperglass.dev/configure/)
+- [Supported platforms](https://hyperglass.dev/reference/platforms/)
+- [Plugins](https://hyperglass.dev/extend/plugins/)
 - [Changelog](CHANGELOG.md)
 - [Hyperglass Wiki](https://github.com/hyperglass-community/hyperglass/wiki)
 - [Clear BSD license](LICENSE)
-
-The existing [documentation site](https://hyperglass.dev) and [live demo](https://demo.hyperglass.dev/) describe the upstream release. Repository guides describe the migration changes.
 
 ## Community
 

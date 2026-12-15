@@ -49,6 +49,7 @@ performance = [
 
 [project.urls]
 Homepage = "https://github.com/hyperglass-community/hyperglass"
+Documentation = "https://hyperglass.dev/"
 Repository = "https://github.com/hyperglass-community/hyperglass"
 Issues = "https://github.com/hyperglass-community/hyperglass/issues"
 Changelog = "https://github.com/hyperglass-community/hyperglass/blob/main/CHANGELOG.md"

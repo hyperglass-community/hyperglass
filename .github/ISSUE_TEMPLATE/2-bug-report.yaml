@@ -58,7 +58,7 @@ body:
     id: configuration
     attributes:
       label: Configuration
-      description: Hyperglass [config](https://github.com/hyperglass-community/hyperglass/tree/main/docs/content/configuration/config) file in YAML format.
+      description: Hyperglass [config](https://hyperglass.dev/configure/config/) file in YAML format.
       placeholder: |
         org_name: Beloved Hyperglass User
         plugins: []
@@ -72,7 +72,7 @@ body:
     attributes:
       label: Devices
       description: >
-        Hyperglass [devices](https://github.com/hyperglass-community/hyperglass/blob/main/docs/content/configuration/devices/index.md) file in YAML format
+        Hyperglass [devices](https://hyperglass.dev/configure/devices/) file in YAML format
         **with passwords obfuscated or removed**.
       placeholder: |
         devices:

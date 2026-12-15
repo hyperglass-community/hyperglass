@@ -25,10 +25,10 @@ Community-maintained Hyperglass incorporates the Ultraglass implementation. The 
 
 <div class="grid cards" markdown>
 
-- [**Install with Docker**](installation/docker.md)
-- [**Install manually**](installation/manual.md)
-- [**Configure Hyperglass**](configuration/overview.md)
-- [**Use the web interface**](user-guide.md)
+- [**Install with Docker**](install/docker.md)
+- [**Install manually**](install/manual.md)
+- [**Configure Hyperglass**](configure/index.md)
+- [**Use the web interface**](use/user-guide.md)
 
 </div>
 

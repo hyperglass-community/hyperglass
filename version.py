@@ -21,8 +21,8 @@ CONSTANTS = Path(__file__).parent / "hyperglass" / "constants.py"
 CONSTANT_PATTERN = re.compile(r"^__version__\s\=\s\"(.+)\"$")
 
 COMPOSE = Path(__file__).parent / "compose.yaml"
-DOCKER_GUIDE = Path(__file__).parent / "docs/content/installation/docker.md"
-UPGRADE_GUIDE = Path(__file__).parent / "docs/content/installation/upgrading.md"
+DOCKER_GUIDE = Path(__file__).parent / "docs/content/install/docker.md"
+UPGRADE_GUIDE = Path(__file__).parent / "docs/content/install/upgrading.md"
 # The version forms here must match the exclude-tags pattern in
 # .github/workflows/image-cleanup.yml, which keeps released images.
 RELEASE_PIN_PATTERN = re.compile(

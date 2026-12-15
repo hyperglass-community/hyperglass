@@ -25,13 +25,13 @@ def test_public_credit_and_original_author():
 
 
 def test_my_ip_example_matches_its_description():
-    text = (ROOT / "docs/content/configuration/config/web-ui.md").read_text()
+    text = (ROOT / "docs/content/configure/config/web-ui.md").read_text()
     block = re.search(r"```yaml[^\n]*\n(.*?)```", text, re.S).group(1)
     assert yaml.safe_load(block)["web"]["my_ip"] == "server"
 
 
 def test_support_bundle_documentation_matches_format(tmp_path):
-    text = (ROOT / "docs/content/configuration/config/logging.md").read_text()
+    text = (ROOT / "docs/content/configure/config/logging.md").read_text()
     bundle = build_support_bundle([tmp_path])
     assert f"format `{bundle['format']}`" in text
     assert bundle["redaction"] in text
