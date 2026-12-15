@@ -752,6 +752,27 @@ describe('useLGQuery forced refresh', () => {
     expect(result.current.refreshAt).toBeNull();
   });
 
+  it('ends the cache countdown cache_expires_in seconds after the response arrived', async () => {
+    fetchMock.mockImplementation(async () =>
+      jsonResponse({ ...success, cached: true, cache_expires_in: 42 }),
+    );
+    const { result } = renderQuery(query, { config: enabled });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const arrived = result.current.dataUpdatedAt;
+
+    expect(result.current.cacheExpiresAt).toBe(arrived + 42_000);
+  });
+
+  it('has no cache expiry when the server sends none', async () => {
+    fetchMock.mockImplementation(async () =>
+      jsonResponse({ ...success, cached: true, cache_expires_in: null }),
+    );
+    const { result } = renderQuery(query, { config: enabled });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.cacheExpiresAt).toBeNull();
+  });
+
   it('starts no cooldown when a forced request gets an error body', async () => {
     // Error responses carry no `refresh_in`. The server may have started a cooldown for
     // the failed run, but the UI can't know how long it is: the next forced request is

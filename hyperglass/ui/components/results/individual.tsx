@@ -49,6 +49,11 @@ export interface ResultQueryState {
   isLoading: boolean;
   isFetching: boolean;
   isFetchedAfterMount: boolean;
+  /**
+   * When the server's cached copy of `data` expires, in milliseconds since the epoch, for
+   * the cache countdown. Absent or `null` hides the countdown.
+   */
+  cacheExpiresAt?: number | null;
 }
 
 /** What the header buttons of a result depend on. */
@@ -254,7 +259,7 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
   const scrollbarHover = useColorValue('blackAlpha.400', 'whiteAlpha.400');
   const scrollbarBg = useColorValue('blackAlpha.50', 'whiteAlpha.50');
 
-  const { data, error, isLoading, isFetching, isFetchedAfterMount } = query;
+  const { data, error, isLoading, isFetching, isFetchedAfterMount, cacheExpiresAt } = query;
 
   const isQuerying = isLoading || isFetching;
   const isError = useMemo(() => isQueryError(data, error), [data, error]);
@@ -482,7 +487,9 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
                 <Then>
                   <If condition={isMobile}>
                     <Then>
-                      <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
+                      {typeof cacheExpiresAt === 'number' && (
+                        <Countdown until={cacheExpiresAt} text={web.text.cachePrefix} />
+                      )}
                       <Tooltip showArrow content={cacheLabel} positioning={{ placement: 'top' }}>
                         <Box>
                           <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
@@ -495,7 +502,9 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
                           <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
                         </Box>
                       </Tooltip>
-                      <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
+                      {typeof cacheExpiresAt === 'number' && (
+                        <Countdown until={cacheExpiresAt} text={web.text.cachePrefix} />
+                      )}
                     </Else>
                   </If>
                 </Then>

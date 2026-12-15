@@ -10,7 +10,11 @@ interface RendererProps extends CountdownRenderProps {
 }
 
 interface CountdownProps {
-  timeout: number;
+  /**
+   * When the countdown ends, in milliseconds since the epoch. A time already past renders
+   * nothing, so a countdown rendered again after it ended doesn't start over.
+   */
+  until: number;
   text: string;
 }
 
@@ -38,11 +42,10 @@ const Renderer = (props: RendererProps): JSX.Element => {
 };
 
 export const Countdown = (props: CountdownProps): JSX.Element => {
-  const { timeout, text } = props;
-  const then = timeout * 1000;
+  const { until, text } = props;
   return (
     <ReactCountdown
-      date={Date.now() + then}
+      date={until}
       daysInHours
       renderer={renderProps => <Renderer {...renderProps} text={text} />}
     />

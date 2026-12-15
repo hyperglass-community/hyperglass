@@ -514,6 +514,10 @@ export interface ThemeFonts {
  */
 export interface QueryResponse {
   /**
+   * Seconds until the cached result of this query expires, read after the response was cached or found in the cache. `null` when the cache entry is gone or has no expiry. Only on successful responses.
+   */
+  cache_expires_in: number | null;
+  /**
    * `true` if the response is from a previously cached query.
    */
   cached: boolean;

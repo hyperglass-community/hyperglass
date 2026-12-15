@@ -4,8 +4,8 @@ Hyperglass caches query responses in Redis, so a repeated query does not reach t
 
 | Parameter         | Type    | Default Value | Description                                                                     |
 | :---------------- | :------ | :------------ | :------------------------------------------------------------------------------ |
-| `cache.timeout`   | Number  | 120           | Number of seconds for which to cache device responses. Each cache hit restarts the timeout, so a query repeated within the timeout keeps its cached response. The UI countdown for cached results uses the same value. |
-| `cache.show_text` | Boolean | `true`        | If `true`, the UI shows a cache icon and countdown on cached results. |
+| `cache.timeout`   | Number  | 120           | Number of seconds for which to cache device responses. Each cache hit restarts the timeout, so a query repeated within the timeout keeps its cached response. The UI countdown for cached results shows the time the cache entry has left. |
+| `cache.show_text` | Boolean | `true`        | If `true`, the UI shows a cache icon and countdown on cached results. The countdown is hidden when the server reports no expiry for the entry. |
 | `cache.refresh.enable` | Boolean | `false` | If `true`, a query sent with `force` can run a cached query on the device again. See [Forced refresh](#forced-refresh). |
 | `cache.refresh.min_interval` | Number | 30 | Minimum seconds between runs of one query through `force`. Must be greater than 0 and less than `cache.timeout` when `cache.refresh.enable` is `true`. |
 
@@ -38,6 +38,8 @@ If a worker stops in the middle of a forced run, its lease blocks forced runs of
 Enabling forced refresh raises how often anyone can make a device run a given query: without it, a cached query runs at most once per `cache.timeout`; with it, once per `cache.refresh.min_interval` (four times as often with the defaults). For a query type whose target is free text, a visitor can already reach the device at any rate by changing the target. For query types with a fixed list of targets, or no target, forced refresh is what raises the rate. Choose `min_interval` with that in mind.
 
 Every successful `/api/query` response includes `refresh_in`: the number of seconds until a forced query for the same result would run. `0` means now, and `null` means forced refresh is disabled. While another request's forced run is in progress, it is `min_interval`; a forced query sent sooner is answered from the cache with an updated value. Error responses do not include it, so a client learns the cooldown that follows a failed run from its next response. A response answered from the cache has `cached: true`.
+
+Every successful `/api/query` response also includes `cache_expires_in`: the number of seconds until its cached result expires, read after the result was cached or found in the cache. It is `null` when the cache entry is gone or has no expiry. The UI's cache countdown counts down from it, from when the response arrived in the browser.
 
 With the default `cache.timeout` of 120 and `min_interval` of 30, a result can be refreshed from 30 seconds after it ran until it expires. After it expires, any request runs the query again.
 

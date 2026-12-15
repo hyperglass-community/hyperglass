@@ -203,6 +203,46 @@ describe('ResultPanel', () => {
   });
 });
 
+describe('ResultPanel cache countdown', () => {
+  function renderCached(cacheExpiresAt: number | null) {
+    return renderWithProviders(
+      <Accordion.Root multiple>
+        <ResultPanel
+          index={0}
+          location={routerOne}
+          queryTarget={['192.0.2.0/24']}
+          query={{ ...stored(response({ cached: true })), cacheExpiresAt }}
+          errorLevel="error"
+          buttons={storedButtons('192.0.2.0/24')}
+        />
+      </Accordion.Root>,
+      { config },
+    );
+  }
+
+  it('counts down to the given expiry, so a remount continues where it was', async () => {
+    renderCached(Date.now() + 45_000);
+    await settled();
+
+    const prefix = screen.getByText(config.web.text.cachePrefix.trim());
+    expect(prefix.textContent).toMatch(/(45|44)$/);
+  });
+
+  it('shows no countdown for an expiry already past', async () => {
+    renderCached(Date.now() - 1000);
+    await settled();
+
+    expect(screen.queryByText(config.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+  });
+
+  it('shows no countdown without an expiry', async () => {
+    renderCached(null);
+    await settled();
+
+    expect(screen.queryByText(config.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+  });
+});
+
 describe('ResultsView', () => {
   it('renders the tags and results it is given', () => {
     renderWithProviders(
