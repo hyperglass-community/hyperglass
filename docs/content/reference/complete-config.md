@@ -340,6 +340,7 @@ Controls how Hyperglass processes and displays structured data from network devi
 | `structured.rpki.mode` | String | `router` | RPKI validation source: `router` or `external`. |
 | `structured.rpki.backend` | String | `cloudflare` | External RPKI validation backend: `cloudflare` or `routinator`. |
 | `structured.rpki.rpki_server_url` | String | `""` | RPKI validation server URL. Required when `backend` is `routinator`. |
+| `structured.rpki.cache_timeout` | Positive integer | `300` | Seconds to retain each external validation by validator, prefix and origin ASN. Independent of `cache.timeout`. |
 
 ### IP Enrichment
 
@@ -377,6 +378,7 @@ structured:
 
   rpki:
     mode: "external"     # Use external RPKI validation
+    cache_timeout: 300
     backend: "cloudflare" # Use Cloudflare's RPKI API
 ```
 

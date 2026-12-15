@@ -72,8 +72,8 @@ def test_single_and_batch_agree(cloudflare):
     pairs = PAIRS + [("2001:db8:1::/48", 64496)]  # The last lookup fails.
     batch = rpki.rpki_states(pairs)
     cache = use_state("cache")
-    cache.delete(rpki.CACHE_KEY)
-    assert cache.instance.hgetall(cache.key(rpki.CACHE_KEY)) == {}
+    for prefix, asn in pairs:
+        cache.delete(rpki._cache_item(prefix, asn, "cloudflare", ""))
     for prefix, asn in pairs:
         assert rpki.rpki_state(prefix, asn) == batch[(str(prefix), str(asn))]
     assert list(batch.values()) == [
@@ -101,8 +101,10 @@ def test_states_are_enum_members_and_cache_holds_plain_ints(cloudflare):
     assert first == cached
     assert all(type(state) is RPKIState for state in [*first.values(), *cached.values()])
     cache = use_state("cache")
-    raw = cache.instance.hgetall(cache.key(rpki.CACHE_KEY))
-    assert {type(pickle.loads(value)) for value in raw.values()} == {int}  # noqa: S301
+    for prefix, asn in PAIRS:
+        key = cache.key(rpki._cache_item(prefix, asn, "cloudflare", ""))
+        assert cache.instance.get(key) in {b"0", b"1", b"2"}
+        assert 0 < cache.instance.ttl(key) <= 300
 
 
 @pytest.mark.parametrize("call", ["single", "batch"])
@@ -122,22 +124,22 @@ def test_unknown_backend_raises_before_any_lookup(monkeypatch, call):
 def _seed(prefix, asn, raw):
     cache = use_state("cache")
     item = rpki._cache_item(prefix, asn, "cloudflare", "")
-    cache.instance.hset(cache.key(rpki.CACHE_KEY), item, raw)
+    cache.instance.set(cache.key(item), raw, ex=300)
     return cache, item
 
 
 def test_cached_plain_int_is_read_as_enum(monkeypatch):
-    """Entries written before RPKIState existed hold a pickled int."""
+    """A warm per-pair key needs no external request."""
     post = Mock(side_effect=AssertionError("cache miss"))
     monkeypatch.setattr(rpki.BaseExternal, "_post", post)
-    _seed("2001:db8::/32", 64496, pickle.dumps(1))
+    _seed("2001:db8::/32", 64496, b"1")
     assert rpki.rpki_state("2001:db8::/32", 64496) is RPKIState.VALID
 
 
 @pytest.mark.parametrize(
     "raw",
     [
-        pytest.param(pickle.dumps(7), id="out-of-range"),
+        pytest.param(b"7", id="out-of-range"),
         pytest.param(pickle.dumps("valid"), id="not-an-int"),
         pytest.param(b"not a pickle", id="unpicklable"),
     ],
@@ -145,8 +147,8 @@ def test_cached_plain_int_is_read_as_enum(monkeypatch):
 def test_bad_cached_value_is_looked_up_again(cloudflare, raw):
     cache, item = _seed("2606:4700::/32", 13335, raw)
     assert rpki.rpki_state("2606:4700::/32", 13335) is RPKIState.VALID
-    stored = cache.instance.hget(cache.key(rpki.CACHE_KEY), item)
-    assert pickle.loads(stored) == 1  # noqa: S301
+    stored = cache.instance.get(cache.key(item))
+    assert stored == b"1"
 
 
 @pytest.mark.parametrize(
