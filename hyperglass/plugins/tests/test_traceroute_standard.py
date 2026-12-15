@@ -17,11 +17,16 @@ from hyperglass.plugins._builtin.trace_route_standard import (
 def test_captured_eos_complete_trace():
     text = (Path(__file__).parent / "fixtures" / "arista_traceroute.txt").read_text()
     result = parse_standard_traceroute(text, "1.1.1.1", "lab-arista")
-    assert len(result.hops) == 9
+    assert result.hop_count == 9
+    assert len(result.hops) == 10
     assert result.hops[-1].ip_address == "1.1.1.1"
     assert result.hops[4].rtt1 == 15.169
-    assert result.hops[4].rtt2 == 20.812
-    assert result.hops[4].rtt3 == 15.235
+    first, second = result.hops[4:6]
+    assert first.hop_number == second.hop_number == 5
+    assert first.ip_address == "198.51.100.163"
+    assert first.sent_count == 1
+    assert second.ip_address == "198.51.100.137"
+    assert (second.rtt1, second.rtt2) == (20.812, 15.235)
     assert result.raw_output == text
 
 
@@ -45,6 +50,7 @@ def test_captured_linux_traces(platform):
         query_target="1.1.1.1", device=SimpleNamespace(structured_output=True, name=platform)
     )
     result = TraceroutePluginStandard().process(output=(text,), query=query)
+    assert result.hop_count == 9
     assert len(result.hops) == 9
     assert result.hops[-1].ip_address == "1.1.1.1"
     assert result.raw_output == text

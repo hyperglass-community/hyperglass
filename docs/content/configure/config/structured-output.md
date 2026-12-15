@@ -147,6 +147,8 @@ structured:
 
 ### Structured Traceroute Configuration
 
+In standard CLI traces, different responders at the same hop appear on separate rows. A timeout on a hop with multiple responders gets a separate row because its address is unknown. Each row shows the first three probe slots. Loss, average, last, best and worst times account for all probes in that row.
+
 !!! info
 
     **Structured Traceroute Support**

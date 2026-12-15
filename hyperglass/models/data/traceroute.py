@@ -5,7 +5,7 @@ import typing as t
 from ipaddress import ip_address
 
 # Third Party
-from pydantic import computed_field, field_validator, model_validator
+from pydantic import PrivateAttr, computed_field, field_validator, model_validator
 
 # Project
 from hyperglass.external.ip_enrichment import TargetDetail
@@ -24,6 +24,9 @@ class TracerouteHop(HyperglassModel):
     rtt1: t.Optional[float] = None
     rtt2: t.Optional[float] = None
     rtt3: t.Optional[float] = None
+
+    # Only the first three probe slots are part of the wire format.
+    _probe_average: t.Optional[float] = PrivateAttr(default=None)
 
     # MikroTik-specific statistics
     loss_pct: t.Optional[int] = None
@@ -82,15 +85,15 @@ class TracerouteHop(HyperglassModel):
     @property
     def avg_rtt(self) -> t.Optional[float]:
         """Calculate average RTT from available measurements."""
+        if self._probe_average is not None:
+            return self._probe_average
         rtts = [rtt for rtt in [self.rtt1, self.rtt2, self.rtt3] if rtt is not None]
         return sum(rtts) / len(rtts) if rtts else None
 
     @property
     def is_timeout(self) -> bool:
         """Check if this hop is a timeout (no IP and no RTTs)."""
-        return self.ip_address is None and all(
-            rtt is None for rtt in [self.rtt1, self.rtt2, self.rtt3]
-        )
+        return self.ip_address is None and self.avg_rtt is None
 
     @property
     def asn_display(self) -> str:
@@ -124,7 +127,7 @@ class TracerouteResult(HyperglassModel):
     @property
     def hop_count(self) -> int:
         """Total number of hops."""
-        return len(self.hops)
+        return len({hop.hop_number for hop in self.hops})
 
     @property
     def unique_asns(self) -> t.List[str]:

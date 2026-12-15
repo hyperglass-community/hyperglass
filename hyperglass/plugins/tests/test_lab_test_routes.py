@@ -101,5 +101,12 @@ def test_traceroute(folder, source):
     table = parse_standard_traceroute(
         (FIXTURES / folder / "trace.txt").read_text(), "1.1.1.1", source
     )
-    assert len(table.hops) == 9
+    assert table.hop_count == 9
+    if folder == "juniper-live":
+        assert len(table.hops) == 10
+        first, second = [h for h in table.hops if h.hop_number == 5]
+        assert (first.ip_address, first.rtt1, first.rtt2) == ("198.51.100.137", 21.655, 17.586)
+        assert (second.ip_address, second.rtt1) == ("198.51.100.163", 18.006)
+    else:
+        assert len(table.hops) == 9
     assert table.hops[-1].ip_address == "1.1.1.1"
