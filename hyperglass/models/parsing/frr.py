@@ -171,7 +171,10 @@ class FRRBGPTable(_FRRBase):
                     "as_set_origin": route.as_set_origin,
                     "communities": route.community,
                     "ext_communities": route.ext_community,
-                    "next_hop": route.nexthops[0].ip,
+                    "next_hop": next(
+                        (nexthop.ip for nexthop in route.nexthops if nexthop.used),
+                        route.nexthops[0].ip,
+                    ),
                     # Aggregator AS: used as the origin only when the AS path is empty.
                     "source_as": route.aggregator_as,
                     "source_rid": route.aggregator_id,
