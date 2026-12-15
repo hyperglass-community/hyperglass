@@ -20,13 +20,6 @@
   --md-typeset-a-color: #c9302d;
 }
 
-[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
-  --md-primary-fg-color: #ff5e5b;
-  --md-primary-fg-color--light: #ff8a87;
-  --md-primary-fg-color--dark: #c9302d;
-  --md-typeset-a-color: #ff5e5b;
-}
-
 [data-md-color-accent="custom"] {
   --md-accent-fg-color: #c9302d;
   --md-accent-fg-color--transparent: #c9302d1a;
@@ -34,7 +27,21 @@
   --md-accent-bg-color--light: #ffffffb3;
 }
 
-[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
-  --md-accent-fg-color: #ff5e5b;
-  --md-accent-fg-color--transparent: #ff5e5b1a;
+/* Slate only applies on screen, like the theme's own slate rules, so a page
+   printed from dark mode keeps the light-scheme colours. White text on
+   #ff5e5b is only 3:1, so accent-coloured buttons get dark text (6.2:1). */
+@media screen {
+  [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+    --md-primary-fg-color: #ff5e5b;
+    --md-primary-fg-color--light: #ff8a87;
+    --md-primary-fg-color--dark: #c9302d;
+    --md-typeset-a-color: #ff5e5b;
+  }
+
+  [data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+    --md-accent-fg-color: #ff5e5b;
+    --md-accent-fg-color--transparent: #ff5e5b1a;
+    --md-accent-bg-color: #000000de;
+    --md-accent-bg-color--light: #0000008a;
+  }
 }
