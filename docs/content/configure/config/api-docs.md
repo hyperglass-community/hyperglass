@@ -12,6 +12,8 @@ Hyperglass generates documentation for the REST API from its OpenAPI schema and 
 
 When `cache.refresh.enable` is `true`, a `POST /api/query` request can set `"force": true` to run the query on the device again instead of answering from the cache. Each successful response's `refresh_in` field gives the seconds until a forced query would run, or `null` when forced refresh is disabled. See [Forced refresh](../../install/caching.md#forced-refresh).
 
+Each successful `POST /api/query` response also has `cache_expires_in`: the seconds until its cached result expires, or `null` when the cache entry is gone or has no expiry. See [Caching](../../install/caching.md).
+
 When `query_limit.enable` is `true`, a `POST /api/query` request over the limit gets HTTP 429 with a `Retry-After` header, in seconds. See [Query Rate Limit](../../install/query-limit.md).
 
 `GET /api/devices` and `GET /api/devices/{id}` list each location's query types in `directives`. Send an entry's `id` as `queryType` in `POST /api/query`. An entry also has the query type's `name`, `description`, `field_type` (`text`, `select` or `null`), whether it takes several targets (`multiple`), the `options` of a select field, and the [`variables`](../directives/index.md#variables) a query can set in `queryVariables`. `GET /api/queries` lists only the query type names, which `queryType` doesn't accept.

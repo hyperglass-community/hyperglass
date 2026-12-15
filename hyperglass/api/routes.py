@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from redis import Redis
 from litestar import Request, Response, get, post
 from litestar.di import Provide
+from redis.exceptions import RedisError
 from netmiko.exceptions import ReadTimeout
 from litestar.background_tasks import BackgroundTask
 
@@ -113,9 +114,17 @@ def _cache_share_fields(
 def _cache_expires_in(cache: t.Any, cache_key: str) -> t.Optional[int]:
     """Seconds the cached entry has left, read after the hit or write.
 
-    `None` when the key is gone or has no expiry, so the UI shows no countdown.
+    `None` when the key is gone or has no expiry, so the UI shows no countdown. Also
+    `None` when Redis fails here: the value is only for display, and the query has
+    already succeeded.
     """
-    remaining = cache.ttl(cache_key)
+    try:
+        remaining = cache.ttl(cache_key)
+    except RedisError as error:
+        log.bind(cache_key=cache_key, error=str(error)).warning(
+            "Cache expiry not reported: Redis TTL read failed"
+        )
+        return None
     return remaining if remaining >= 0 else None
 
 
@@ -518,9 +527,9 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         "keywords": [],
     }
 
-    # Last, after everything that can fail: writing the cache, `refresh_in` and
-    # `cache_expires_in` all use Redis, and a query that fails there is counted as an
-    # error instead.
+    # Last, after everything that can fail: writing the cache and `refresh_in` both
+    # use Redis, and a query that fails there is counted as an error instead.
+    # (`cache_expires_in` uses Redis too, but reports `None` instead of failing.)
     record_query_duration(request, elapsedtime)
     record_query_success(request)
 

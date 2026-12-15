@@ -43,8 +43,11 @@ const Renderer = (props: RendererProps): JSX.Element => {
 
 export const Countdown = (props: CountdownProps): JSX.Element => {
   const { until, text } = props;
+  // Keyed on the end time: react-countdown stops its timer on completion and doesn't
+  // restart it when `date` changes, so a later expiry needs a new instance.
   return (
     <ReactCountdown
+      key={until}
       date={until}
       daysInHours
       renderer={renderProps => <Renderer {...renderProps} text={text} />}
