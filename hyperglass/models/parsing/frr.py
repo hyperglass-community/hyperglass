@@ -70,6 +70,7 @@ class FRRNextHop(_FRRBase):
     metric: int = 0
     accessible: bool = False
     used: bool = False
+    scope: t.Optional[str] = None
 
 
 class FRRPeer(_FRRBase):
@@ -176,7 +177,16 @@ class FRRBGPTable(_FRRBase):
                     "as_set_origin": route.as_set_origin,
                     "communities": route.community,
                     "ext_communities": route.ext_community,
-                    "next_hop": route.nexthops[0].ip,
+                    "next_hop": next(
+                        (
+                            nexthop.ip
+                            for nexthop in route.nexthops
+                            # FRR marks an IPv6 link-local hop as used unless
+                            # `prefer-global` is set; the global hop is usable.
+                            if nexthop.used and nexthop.scope != "link-local"
+                        ),
+                        route.nexthops[0].ip,
+                    ),
                     # Used as the origin only when the AS path is empty.
                     "source_as": route.aggregator_as or local_as,
                     "source_rid": route.aggregator_id,
