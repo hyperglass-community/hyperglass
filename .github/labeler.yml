@@ -23,7 +23,7 @@ ci:
 
 docs:
   - changed-files:
-      - any-glob-to-any-file: ["docs/**"]
+      - any-glob-to-any-file: ["docs/**", "zensical.toml"]
   - changed-files:
       # Top-level Markdown files, except the changelog that most pull requests edit.
       - all-globs-to-any-file: ["*.md", "!CHANGELOG.md"]

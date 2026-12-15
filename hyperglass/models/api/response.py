@@ -63,6 +63,12 @@ schema_query_refresh_in = {
     "example": 30,
 }
 
+schema_query_cache_expires_in = {
+    "title": "Cache Expires In",
+    "description": "Seconds until the cached result of this query expires, read after the response was cached or found in the cache. `null` when the cache entry is gone or has no expiry. Only on successful responses.",
+    "example": 120,
+}
+
 schema_query_format = {
     "title": "Format",
     "description": "Response [MIME Type](http://www.iana.org/assignments/media-types/media-types.xhtml). Supported values: `text/plain` and `application/json`.",
@@ -111,3 +117,4 @@ class QueryResponse(BaseModel):
     timestamp: str = Field(json_schema_extra=schema_query_timestamp)
     format: ResponseFormat = Field("text/plain", json_schema_extra=schema_query_format)
     refresh_in: t.Optional[int] = Field(None, json_schema_extra=schema_query_refresh_in)
+    cache_expires_in: t.Optional[int] = Field(None, json_schema_extra=schema_query_cache_expires_in)

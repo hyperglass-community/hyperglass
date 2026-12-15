@@ -1,0 +1,82 @@
+name: Linked issue
+
+# Checks that a pull request closes an issue a maintainer has accepted, as
+# CONTRIBUTING.md requires. A maintainer accepts an issue by adding the
+# `accepted` label. Pull requests from maintainers and Renovate are exempt.
+#
+# pull_request_target runs in the base repository from main's copy of this
+# workflow, without waiting for approval on a first-time contributor's pull
+# request, and a pull request can't change the check. It must never check out
+# or run pull request code: it only reads the event and the API, and passes
+# event fields to the script through environment variables.
+#
+# Adding the label later doesn't re-run this check: edit the pull request
+# description or re-run the job.
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: linked-issue-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Accepted issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Require a linked issue with the accepted label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          if [[ "$AUTHOR" == "renovate[bot]" ]]; then
+            echo "Opened by Renovate: no issue required."
+            exit 0
+          fi
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR)
+              echo "Opened by a maintainer ($ASSOCIATION): no accepted label required."
+              exit 0
+              ;;
+          esac
+
+          accepted=$(gh api graphql \
+            -f query='query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
+                  closingIssuesReferences(first: 25) {
+                    nodes {
+                      number
+                      state
+                      repository { nameWithOwner }
+                      labels(first: 50) { nodes { name } }
+                    }
+                  }
+                }
+              }
+            }' \
+            -f owner="$OWNER" -f repo="$REPO" -F number="$NUMBER" \
+            --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[]
+                   | select(.repository.nameWithOwner == "\($ENV.OWNER)/\($ENV.REPO)")
+                   | select(.state == "OPEN")
+                   | select(any(.labels.nodes[]; .name == "accepted"))
+                   | .number] | map("#\(.)") | join(", ")')
+
+          if [[ -n "$accepted" ]]; then
+            echo "Closes accepted issue(s): $accepted"
+            exit 0
+          fi
+
+          echo "::error title=No accepted issue::Link an open issue with the 'accepted' label in the description, for example 'Closes #123'. See https://github.com/$OWNER/$REPO/blob/main/CONTRIBUTING.md#start-with-an-issue"
+          exit 1

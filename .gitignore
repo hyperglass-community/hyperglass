@@ -84,3 +84,6 @@ docs/_build/
 # PyBuilder
 target/
 assets/
+
+# Zensical docs build output
+site/

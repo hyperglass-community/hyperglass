@@ -1,0 +1,81 @@
+---
+title: Manual installation
+description: Install Hyperglass directly on a host
+---
+
+### 1. Install Dependencies
+
+To install Hyperglass manually, install the following dependencies:
+
+1. [Python 3.11 or later](https://www.python.org/downloads/) and [`pip`](https://pip.pypa.io/en/stable/installation/)
+2. [Node.js 22.13 or later](https://nodejs.org/en/download) and [pnpm 11](https://pnpm.io/installation) for the UI build
+3. [Redis 7 or later](https://redis.io/download/)
+4. On Debian or Ubuntu, the UI image and favicon dependencies need `build-essential`, `pkg-config`, and `libcairo2-dev`.
+
+On Debian or Ubuntu, install the host packages with:
+
+```shell
+sudo apt-get update
+sudo apt-get install -y build-essential pkg-config libcairo2-dev python3-venv redis-server
+```
+
+!!! warning
+
+    Make sure the Redis server is started.
+
+### 2. Install Hyperglass
+
+Once these dependencies are installed, clone and install Hyperglass with its explicit UI extra:
+
+```shell
+# Select a published tag from the community releases page when available.
+git clone https://github.com/hyperglass-community/hyperglass --depth=1 /opt/hyperglass
+cd /opt/hyperglass
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e '.[ui]'
+```
+
+For an API-only installation, omit the `ui` extra and set `HYPERGLASS_DISABLE_UI=true`; Node.js, pnpm, and the Cairo packages are not needed in that mode.
+
+The optional `performance` extra installs `uvloop` on supported non-Windows systems. Use `python -m pip install -e '.[ui,performance]'` to install both extras.
+
+### 3. Create app directory
+
+!!! info
+
+    If you plan on using a different directory, set it in `HYPERGLASS_APP_PATH`. See [environment variables](../reference/environment-variables.md).
+
+```shell
+mkdir /etc/hyperglass
+touch /etc/default/hyperglass
+chmod 600 /etc/default/hyperglass
+```
+
+The sample `systemd` service reads its environment from `/etc/default/hyperglass`. `systemd` does not start the service if that file is missing. Keep that file, like the service unit, outside the app directory, as the [Docker installation](docker.md#host-files) does.
+
+### 4. Optional: Quickstart
+
+Do this if you want to verify the Hyperglass page with default settings and a fake device.
+
+```shell
+cp /opt/hyperglass/.samples/sample_devices.yaml /etc/hyperglass/devices.yaml
+hyperglass start
+```
+
+### 5. Create a `systemd` service
+
+The sample service runs the Python in the virtual environment, `/opt/hyperglass/.venv/bin/python3`. If you cloned Hyperglass to a different directory, change `ExecStart` in `/etc/systemd/system/hyperglass.service`.
+
+```shell
+cp --remove-destination /opt/hyperglass/.samples/hyperglass-manual.service /etc/systemd/system/hyperglass.service
+systemctl daemon-reload
+systemctl enable hyperglass
+systemctl start hyperglass
+```
+
+!!! info
+
+    If you use a different app directory from the default `/etc/hyperglass`, set `HYPERGLASS_APP_PATH` in `/etc/default/hyperglass`.
+

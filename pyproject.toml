@@ -27,7 +27,7 @@ dependencies = [
     "redis==8.2.0",
     "rich>=13.9.4",
     "typer>=0.29.2",
-    "uvicorn==0.55.0",
+    "uvicorn==0.56.0",
     "xmltodict==1.0.5",
     "toml>=0.10.2",
     "pydantic-settings==2.16.4",
@@ -49,6 +49,7 @@ performance = [
 
 [project.urls]
 Homepage = "https://github.com/hyperglass-community/hyperglass"
+Documentation = "https://hyperglass.dev/"
 Repository = "https://github.com/hyperglass-community/hyperglass"
 Issues = "https://github.com/hyperglass-community/hyperglass/issues"
 Changelog = "https://github.com/hyperglass-community/hyperglass/blob/main/CHANGELOG.md"
@@ -73,6 +74,7 @@ dev = [
     "ruff>=0.2.1",
     "stackprinter>=0.2.11",
     "taskipy>=1.12.2",
+    "zensical==0.1.6",
 ]
 
 [tool.uv]
@@ -124,7 +126,9 @@ packages = ["hyperglass"]
 
 [tool.taskipy.tasks]
 check = {cmd = "task lint && task ui-lint", help = "Run all lint checks"}
-docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_list;print(create_platform_list())'"}
+docs = {cmd = "zensical serve", help = "Serve the documentation locally"}
+docs-build = {cmd = "zensical build --strict", help = "Build the documentation, failing on warnings"}
+docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_snippets;print(create_platform_snippets())'"}
 format = {cmd = "ruff format hyperglass", help = "Format Python with Ruff"}
 lint = {cmd = "ruff check hyperglass", help = "Run Ruff Linter"}
 sort = {cmd = "ruff check --select I --fix hyperglass", help = "Sort Python imports with Ruff"}

@@ -81,6 +81,13 @@ class RedisManager:
             return
         self.instance.delete(key)
 
+    def ttl(self, key: t.Union[str, t.Sequence[str]]) -> int:
+        """Get the seconds a cache key has left before it expires.
+
+        As Redis returns it: `-1` when the key has no expiry, `-2` when it does not exist.
+        """
+        return self.instance.ttl(self.key(key))
+
     def get(
         self,
         key: t.Union[str, t.Sequence[str]],

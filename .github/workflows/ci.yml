@@ -268,6 +268,33 @@ jobs:
           name: python-distributions
           path: dist/*
 
+  docs:
+    name: Build documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Zensical is in the dev group. The build does not import hyperglass, so
+      # the project itself (and its cairo-dependent favicons) is not installed.
+      - name: Build documentation
+        run: uv run --locked --only-group dev zensical build --strict
+
+      - name: Reject unverified documentation markers
+        run: |
+          if grep -rn '<!-- unverified' docs/content; then
+            echo "::error::Unverified documentation markers remain in docs/content"
+            exit 1
+          fi
+
   image:
     name: Build and scan Docker image
     runs-on: ubuntu-latest
@@ -385,6 +412,25 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  lab-images:
+    name: Build lab image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [bird, frr, openbgpd]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Each lab Dockerfile uses its own directory as the build context.
+      - name: Build lab image
+        env:
+          LAB_IMAGE: ${{ matrix.image }}
+        run: docker build --pull "lab/images/$LAB_IMAGE"
+
   ssh:
     name: SSH transport tests
     runs-on: ubuntu-latest
@@ -451,7 +497,9 @@ jobs:
       - backend
       - frontend
       - package
+      - docs
       - image
+      - lab-images
       - ssh
     runs-on: ubuntu-latest
     steps:
