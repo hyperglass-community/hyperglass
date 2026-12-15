@@ -915,7 +915,7 @@ web:
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `web.credit.enable` | Boolean | `true` | Show the Hyperglass and upstream credit in the footer. |
+| `web.credit.enable` | Boolean | `true` | Show the Hyperglass credit in the footer. |
 
 !!! info
 

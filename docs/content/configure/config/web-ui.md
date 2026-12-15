@@ -317,7 +317,7 @@ web:
 
 | Parameter |  Type   | Default | Description                                                                              |
 | :-------- | :-----: | :-----: | :--------------------------------------------------------------------------------------- |
-| `web.credit.enable` | Boolean | `true`  | Enable or disable the display of Hyperglass and upstream credit in the footer. |
+| `web.credit.enable` | Boolean | `true`  | Enable or disable the display of the Hyperglass credit in the footer. |
 
 !!! info
 

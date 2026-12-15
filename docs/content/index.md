@@ -9,8 +9,6 @@ Hyperglass is an open source network looking glass for network operators. It giv
 
 The administrator defines which devices, commands, targets, credentials, and result formats are available. Users get a web interface and REST API for the queries you choose to publish.
 
-Community-maintained Hyperglass incorporates the Ultraglass implementation. The Python package, CLI, configuration paths, environment variables and service names remain `hyperglass`. The migration is tracked in [#390](https://github.com/hyperglass-community/hyperglass/issues/390).
-
 ## What you can publish
 
 - BGP route, BGP community, BGP AS path, ping, and traceroute queries.
