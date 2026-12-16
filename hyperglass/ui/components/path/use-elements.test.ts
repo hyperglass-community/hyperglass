@@ -73,3 +73,21 @@ test('buildElements - names unknown, private and exchange-point nodes with web.t
   expect(name(bgp, '0')).toBe('Privé/inconnu');
   expect(name(traceroute, 'IXP-PIX')).toBe('PIX');
 });
+
+test('buildElements - uses the first known ASN at each TTL before collapsing repeats', () => {
+  const data = {
+    hops: [
+      { hop_number: 1, asn: null },
+      { hop_number: 1, asn: '174' },
+      { hop_number: 1, asn: '3356' },
+      { hop_number: 2, asn: '174' },
+      { hop_number: 2, asn: '3356' },
+      { hop_number: 3, asn: '13335' },
+    ],
+    asn_organizations: {},
+  } as unknown as TracerouteResult;
+  const elements = [...buildElements({ asn: '65000', name: 'Lab' }, data, text)];
+  const edges = elements.filter(element => 'source' in element).map(element => element.id);
+
+  expect(edges.sort()).toEqual(['e174-13335', 'e65000-174']);
+});

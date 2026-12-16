@@ -147,7 +147,9 @@ structured:
 
 ### Structured Traceroute Configuration
 
-In standard CLI traces, different responders at the same hop appear on separate rows. A timeout on a hop with multiple responders gets a separate row because its address is unknown. Each row shows the first three probe slots. Loss, average, last, best and worst times account for all probes in that row.
+In standard CLI traces, different responders at the same hop appear on separate rows. A timeout on a hop with multiple responders gets a separate row because its address is unknown. The API exposes the first three probe slots as `rtt1`, `rtt2` and `rtt3`. Loss, average, last, best and worst times account for all probes in that row.
+
+The AS path summary and graph use the first known ASN at each hop. Other responders at the same hop remain visible in the table. They are alternatives, so their order does not imply a link between them.
 
 !!! info
 

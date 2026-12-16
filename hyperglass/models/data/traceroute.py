@@ -138,63 +138,37 @@ class TracerouteResult(HyperglassModel):
                 asns.add(hop.asn)
         return sorted(asns)
 
+    def _path_hops(self) -> t.Iterator[TracerouteHop]:
+        """Use the first known ASN per TTL, then collapse consecutive repeats."""
+        seen = set()
+        previous = None
+        for hop in self.hops:
+            if not hop.asn or not hop.asn.strip() or hop.asn in ("None", "null"):
+                continue
+            if hop.hop_number in seen:
+                continue
+            seen.add(hop.hop_number)
+            if hop.asn != previous:
+                previous = hop.asn
+                yield hop
+
     @property
     def as_path_summary(self) -> str:
         """Summary of AS path traversed."""
-        as_path = []
-        current_asn = None
-
-        for hop in self.hops:
-            if hop.asn and hop.asn not in ["None", None] and hop.asn != current_asn:
-                current_asn = hop.asn
-                # hop.asn is now just number ("12345") or "IXP" - display as-is
-                as_path.append(hop.asn)
-
-        return " -> ".join(as_path) if as_path else "Unknown"
+        return " -> ".join(hop.asn for hop in self._path_hops() if hop.asn) or "Unknown"
 
     @property
     def as_path_detailed(self) -> str:
         """Detailed AS path with organization names."""
-        as_path = []
-        current_asn = None
-        current_org = None
-
-        for hop in self.hops:
-            if hop.asn and hop.asn not in ["None", None] and hop.asn != current_asn:
-                current_asn = hop.asn  # Just number ("12345") or "IXP"
-                current_org = hop.org
-
-                # Format with org name if we have it
-                if current_org and current_org not in ["None", None]:
-                    if current_asn == "IXP":
-                        as_path.append(f"IXP ({current_org})")
-                    else:
-                        as_path.append(f"{current_asn} ({current_org})")
-                else:
-                    as_path.append(current_asn)
-
-        return " -> ".join(as_path) if as_path else "Unknown"
+        return " -> ".join(hop.asn_display for hop in self._path_hops()) or "Unknown"
 
     @property
     def as_path_data(self) -> t.List[t.Dict[str, t.Union[str, None]]]:
-        """AS path data as structured list for frontend visualization."""
-        as_path_data = []
-        current_asn = None
-        current_org = None
-
-        for hop in self.hops:
-            if hop.asn and hop.asn not in ["None", None] and hop.asn != current_asn:
-                current_asn = hop.asn  # Just number ("12345") or "IXP"
-                current_org = hop.org
-
-                as_path_data.append(
-                    {
-                        "asn": current_asn,
-                        "org": current_org if current_org and current_org != "None" else None,
-                    }
-                )
-
-        return as_path_data
+        """AS path data for frontend visualization."""
+        return [
+            {"asn": hop.asn, "org": hop.org if hop.org and hop.org != "None" else None}
+            for hop in self._path_hops()
+        ]
 
     async def enrich_with_ip_enrichment(self):
         """Enrich traceroute hops with IP enrichment data."""

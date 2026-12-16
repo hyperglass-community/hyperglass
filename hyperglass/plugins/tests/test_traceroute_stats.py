@@ -85,3 +85,22 @@ def test_multipath_keeps_rtts_and_timeouts_separate():
     assert (b.ip_address, b.hostname, b.sent_count, b.avg_rtt) == ("2001:db8::2", "b", 1, 40)
     assert timeout.is_timeout and timeout.sent_count == 1
     assert result.raw_output == text
+
+
+def test_as_path_uses_one_known_responder_per_hop():
+    result = TracerouteResult(
+        source="test",
+        target="192.0.2.1",
+        hops=[
+            TracerouteHop(hop_number=1),
+            TracerouteHop(hop_number=1, asn="174", org="First"),
+            TracerouteHop(hop_number=1, asn="3356"),
+            TracerouteHop(hop_number=2, asn="174"),
+            TracerouteHop(hop_number=2, asn="3356"),
+            TracerouteHop(hop_number=3, asn="13335"),
+        ],
+    )
+    assert result.as_path_summary == "174 -> 13335"
+    assert result.as_path_detailed == "174 (First) -> 13335"
+    assert result.as_path_data == [{"asn": "174", "org": "First"}, {"asn": "13335", "org": None}]
+    assert result.unique_asns == ["13335", "174", "3356"]
