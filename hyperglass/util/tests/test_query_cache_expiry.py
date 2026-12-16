@@ -151,7 +151,18 @@ def test_redis_failure_reads_as_null(client, monkeypatch):
     assert response.json()["cache_expires_in"] is None
 
 
-def test_forced_run_returns_the_new_entry_lifetime(client):
+@pytest.mark.parametrize("renew_on_hit", [True, False], ids=["sliding", "fixed"])
+def test_forced_run_returns_the_new_entry_lifetime(client, renew_on_hit):
+    use_state().redis.set(
+        "params",
+        Params(
+            cache={
+                "timeout": TIMEOUT,
+                "renew_on_hit": renew_on_hit,
+                "refresh": {"enable": True, "min_interval": INTERVAL},
+            }
+        ),
+    )
     client.post("/api/query", json=body())
     redis = use_state().redis
     redis.expire(cache_key(), expire_in=50)
