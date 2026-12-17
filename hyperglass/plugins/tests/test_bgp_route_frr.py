@@ -162,3 +162,67 @@ def test_frr_as_set_origin(segments, as_path, origin):
     route = next(r for r in _process(json.dumps(sample)).routes if r.as_path == as_path)
     assert route.as_set_origin is (origin == 0)
     assert route.source_as == origin
+
+
+def _frr_fixture_with_nexthops(fixture: str, nexthops: list) -> str:
+    sample = json.loads((FIXTURES / fixture).read_text())
+    route = next(iter(sample["routes"].values()))
+    route[0]["nexthops"] = nexthops
+    return json.dumps(sample)
+
+
+@pytest.mark.parametrize(
+    ("fixture", "first", "second", "afi"),
+    [
+        ("frr_vrf_aspath4.json", "192.0.2.2", "192.0.2.254", "ipv4"),
+        ("frr_vrf_aspath6.json", "2001:db8::2", "2001:db8::254", "ipv6"),
+    ],
+    ids=["ipv4", "ipv6"],
+)
+def test_frr_route_prefers_used_next_hop(fixture, first, second, afi):
+    """A later nexthop marked used is returned instead of the first one (#839)."""
+    baseline = _process_vrf([(FIXTURES / fixture).read_text()])
+    sample = _frr_fixture_with_nexthops(
+        fixture,
+        [
+            {"ip": first, "afi": afi, "metric": 0, "accessible": True, "used": False},
+            {"ip": second, "afi": afi, "metric": 0, "accessible": True, "used": True},
+        ],
+    )
+
+    result = _process_vrf([sample])
+
+    assert result.count == baseline.count
+    assert result.vrf == baseline.vrf
+    route = result.routes[0]
+    assert route.next_hop == second
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )
+
+
+@pytest.mark.parametrize(
+    ("fixture", "first", "second", "afi"),
+    [
+        ("frr_vrf_aspath4.json", "192.0.2.2", "192.0.2.254", "ipv4"),
+        ("frr_vrf_aspath6.json", "2001:db8::2", "2001:db8::254", "ipv6"),
+    ],
+    ids=["ipv4", "ipv6"],
+)
+def test_frr_route_falls_back_to_first_next_hop_without_used(fixture, first, second, afi):
+    """With no nexthop marked used, the first one remains the next hop (#839)."""
+    baseline = _process_vrf([(FIXTURES / fixture).read_text()])
+    sample = _frr_fixture_with_nexthops(
+        fixture,
+        [
+            {"ip": first, "afi": afi, "metric": 0, "accessible": True, "used": False},
+            {"ip": second, "afi": afi, "metric": 0, "accessible": True, "used": False},
+        ],
+    )
+
+    route = _process_vrf([sample]).routes[0]
+
+    assert route.next_hop == first
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )

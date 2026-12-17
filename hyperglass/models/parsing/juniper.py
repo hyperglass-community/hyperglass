@@ -100,15 +100,17 @@ class JuniperRouteTableEntry(JuniperBase):
         if nh is not None:
             next_hops.extend(nh)
 
-        # Extract the 'to:' value from the next-hop
+        # Extract the 'to:' value from the selected next-hop, or the first usable one.
         selected_next_hop = ""
         for hop in next_hops:
-            if "selected_next_hop" in hop:
-                selected_next_hop = hop.get("to", "")
-                break
-            if hop.get("to") is not None:
+            if "selected_next_hop" in hop and hop.get("to"):
                 selected_next_hop = hop["to"]
                 break
+        if not selected_next_hop:
+            for hop in next_hops:
+                if hop.get("to") is not None:
+                    selected_next_hop = hop["to"]
+                    break
 
         values["next_hop"] = selected_next_hop
 
