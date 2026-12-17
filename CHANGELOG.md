@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- External RPKI results now expire after five minutes by default. Set `structured.rpki.cache_timeout` in seconds to change this lifetime independently of `cache.timeout`. ([#836](https://github.com/hyperglass-community/hyperglass/issues/836))
 - The documentation is published at https://hyperglass.dev/. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
 
 ### Changed
