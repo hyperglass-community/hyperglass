@@ -8,12 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Set `cache.renew_on_hit: false` for a fixed query cache lifetime. Hits still renew the timer by default. ([#849](https://github.com/hyperglass-community/hyperglass/issues/849))
 - The documentation is published at https://hyperglass.dev/. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
 
 ### Changed
 
 - The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
-- The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree today, because each cache hit renews the entry to the full timeout. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
+- The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree with the default renewal setting. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
 
 ## 3.0.0 - 2026-12-11
 

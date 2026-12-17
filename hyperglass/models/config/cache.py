@@ -19,6 +19,7 @@ class Cache(HyperglassModel):
     """Public cache parameters."""
 
     timeout: int = 120
+    renew_on_hit: bool = True
     show_text: bool = True
     refresh: CacheRefresh = CacheRefresh()
 
@@ -26,8 +27,9 @@ class Cache(HyperglassModel):
     def validate_refresh_interval(self) -> "Cache":
         """Keep the refresh interval below the cache timeout when refresh is enabled.
 
-        An entry only lives past `timeout` while hits keep renewing it, so an interval
-        of `timeout` or more would refuse nearly every forced refresh.
+        With fixed expiry a longer interval would leave no time to refresh before
+        eviction. With renewal it would allow refresh only after a hit extended
+        the original lifetime. Keep refresh usable in both modes.
         """
         if self.refresh.enable and self.refresh.min_interval >= self.timeout:
             raise ValueError(

@@ -4,7 +4,8 @@ Hyperglass caches query responses in Redis, so a repeated query does not reach t
 
 | Parameter         | Type    | Default Value | Description                                                                     |
 | :---------------- | :------ | :------------ | :------------------------------------------------------------------------------ |
-| `cache.timeout`   | Number  | 120           | Number of seconds for which to cache device responses. Each cache hit restarts the timeout, so a query repeated within the timeout keeps its cached response. The UI countdown for cached results shows the time the cache entry has left. |
+| `cache.timeout`   | Number  | 120           | Number of seconds for which to cache device responses. The UI countdown for cached results shows the time the cache entry has left. |
+| `cache.renew_on_hit` | Boolean | `true` | Restart the timeout on each cache hit. Set to `false` to expire a response relative to the last device run. |
 | `cache.show_text` | Boolean | `true`        | If `true`, the UI shows a cache icon and countdown on cached results. The countdown is hidden when the server reports no expiry for the entry. |
 | `cache.refresh.enable` | Boolean | `false` | If `true`, a query sent with `force` can run a cached query on the device again. See [Forced refresh](#forced-refresh). |
 | `cache.refresh.min_interval` | Number | 30 | Minimum seconds between runs of one query through `force`. Must be greater than 0 and less than `cache.timeout` when `cache.refresh.enable` is `true`. |
@@ -14,6 +15,7 @@ Hyperglass caches query responses in Redis, so a repeated query does not reach t
 ```yaml title="config.yaml"
 cache:
     timeout: 120
+    renew_on_hit: true
     show_text: true
     refresh:
         enable: false
