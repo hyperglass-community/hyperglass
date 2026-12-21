@@ -74,7 +74,7 @@ dev = [
     "ruff>=0.2.1",
     "stackprinter>=0.2.11",
     "taskipy>=1.12.2",
-    "zensical==0.1.6",
+    "zensical==0.1.7",
 ]
 
 [tool.uv]
