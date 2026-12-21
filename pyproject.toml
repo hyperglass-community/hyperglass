@@ -27,7 +27,7 @@ dependencies = [
     "redis==8.2.1",
     "rich>=13.9.4",
     "typer>=0.29.2",
-    "uvicorn==0.56.0",
+    "uvicorn==0.58.0",
     "xmltodict==1.1.1",
     "toml>=0.10.2",
     "pydantic-settings==2.16.4",
