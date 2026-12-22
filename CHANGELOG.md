@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - The documentation is published at https://hyperglass.dev/. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
-- A directive variable can take a value the user types, instead of one from a fixed list: `type: int` with `min` and `max` for a whole number in a range, or `pattern` for one word that matches a regular expression. The UI shows a text field for it. The value is one argument of the command: it cannot contain whitespace or control characters, and a pattern value cannot start with `-`. `GET /api/devices` and the UI configuration report each variable's `type`, `min` and `max`. ([#852](https://github.com/hyperglass-community/hyperglass/issues/852))
+- A directive variable can take a value the user types, instead of one from a fixed list: `type: int` with `min` and `max` for a whole number in a range, or `pattern` for one word that matches a regular expression. The UI shows a text field for it. The value is one argument of the command: it cannot contain whitespace or control characters, and a pattern value cannot start with `-`. On a platform without a shell, a pattern value also cannot contain command syntax such as `;` or `|`. A pattern value has at most `max_length` characters, 64 by default. The variable's `description` tells the user what to type. `GET /api/devices` and the UI configuration report each variable's `description`, `type`, `min` and `max`. ([#852](https://github.com/hyperglass-community/hyperglass/issues/852))
 
 ### Changed
 
