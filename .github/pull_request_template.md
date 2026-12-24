@@ -6,7 +6,7 @@
 
 # Description
 
-<!-- Describe your changes in detail -->
+<!-- Describe the user-visible change, including any new settings, defaults or upgrade steps. Only release pull requests edit CHANGELOG.md. -->
 
 # Related Issues
 
