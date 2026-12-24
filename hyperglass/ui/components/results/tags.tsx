@@ -1,10 +1,10 @@
-import { Box, Stack, useToken } from '@chakra-ui/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { Box, Stack } from '@chakra-ui/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useConfig } from '~/context';
 import { Label } from '~/elements';
-import { useBreakpointValue } from '~/hooks';
+import { useBreakpointValue, useToken } from '~/hooks';
 
-import type { Transition } from 'framer-motion';
+import type { Transition } from 'motion/react';
 
 const transition = { duration: 0.3, delay: 0.5 } as Transition;
 
@@ -63,7 +63,7 @@ export const Tags = (props: TagsProps): JSX.Element => {
       textAlign="left"
       maxW={{ base: '100%', lg: '75%', xl: '50%' }}
     >
-      <Stack isInline align="center" justify="center" mt={4} flexWrap="wrap">
+      <Stack direction="row" align="center" justify="center" mt={4} flexWrap="wrap">
         <AnimatePresence>
           {queryLocation.length > 0 && (
             <>

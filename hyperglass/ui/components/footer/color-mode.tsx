@@ -1,13 +1,14 @@
-import { Button, Tooltip } from '@chakra-ui/react';
+import { Button, Icon } from '@chakra-ui/react';
 import { forwardRef } from 'react';
+import { HiMoon, HiSun } from 'react-icons/hi';
 import { Case, Switch } from 'react-if';
-import { DynamicIcon } from '~/elements';
-import { useBreakpointValue, useColorMode, useColorValue, useOpposingColor } from '~/hooks';
+import { Tooltip } from '~/elements';
+import { useColorMode, useColorValue, useOpposingColor } from '~/hooks';
 
-import type { ButtonProps } from '@chakra-ui/react';
+import type { ButtonProps, IconProps } from '@chakra-ui/react';
 
 interface ColorModeToggleProps extends Omit<ButtonProps, 'size'> {
-  size?: string | number;
+  size?: IconProps['boxSize'];
 }
 
 export const ColorModeToggle = forwardRef<HTMLButtonElement, ColorModeToggleProps>(
@@ -18,13 +19,18 @@ export const ColorModeToggle = forwardRef<HTMLButtonElement, ColorModeToggleProp
     const bg = useColorValue('primary.500', 'yellow.300');
     const color = useOpposingColor(bg);
     const label = useColorValue('Switch to dark mode', 'Switch to light mode');
-    const btnSize = useBreakpointValue({ base: 'xs', lg: 'sm' });
 
     return (
-      <Tooltip hasArrow placement="top-end" label={label} bg={bg} color={color}>
+      <Tooltip
+        showArrow
+        positioning={{ placement: 'top-end' }}
+        content={label}
+        bg={bg}
+        color={color}
+      >
         <Button
           ref={ref}
-          size={btnSize}
+          size={{ base: 'xs', lg: 'sm' }}
           title={label}
           variant="ghost"
           aria-label={label}
@@ -35,10 +41,10 @@ export const ColorModeToggle = forwardRef<HTMLButtonElement, ColorModeToggleProp
         >
           <Switch>
             <Case condition={colorMode === 'light'}>
-              <DynamicIcon icon={{ hi: 'HiMoon' }} boxSize={size} />
+              <Icon as={HiMoon} boxSize={size} />
             </Case>
             <Case condition={colorMode === 'dark'}>
-              <DynamicIcon icon={{ hi: 'HiSun' }} boxSize={size} />
+              <Icon as={HiSun} boxSize={size} />
             </Case>
           </Switch>
         </Button>

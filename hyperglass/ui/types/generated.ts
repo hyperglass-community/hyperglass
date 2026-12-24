@@ -327,7 +327,7 @@ export interface Menu {
  * Validation model for params.opengraph.
  */
 export interface OpenGraph {
-  image: string;
+  image: string | null;
 }
 /**
  * Validation model for params.branding.text.
@@ -383,6 +383,7 @@ export interface Text {
   nextPage: string;
   noCommonQueryTypes: string;
   noCommunities: string;
+  noExtCommunities: string;
   noIp: string;
   noValue: string;
   pageCount: string;
@@ -400,6 +401,7 @@ export interface Text {
   routeAge: string;
   routeAsPath: string;
   routeCommunities: string;
+  routeExtCommunities: string;
   routeLocalPreference: string;
   routeMed: string;
   routeNextHop: string;
@@ -512,10 +514,15 @@ export interface ThemeFonts {
  */
 export interface QueryResponse {
   /**
+   * Seconds until the cached result of this query expires, read after the response was cached or found in the cache. `null` when the cache entry is gone or has no expiry. Only on successful responses.
+   */
+  cache_expires_in: number | null;
+  /**
    * `true` if the response is from a previously cached query.
    */
   cached: boolean;
   enrichment: 'complete' | 'pending' | 'failed';
+  enrichment_generation: string | null;
   /**
    * Response [MIME Type](http://www.iana.org/assignments/media-types/media-types.xhtml). Supported values: `text/plain` and `application/json`.
    */
@@ -577,6 +584,7 @@ export interface BGPRoute {
   as_path: number[];
   as_set_origin: boolean;
   communities: string[];
+  ext_communities: string[];
   filtered: boolean;
   local_preference: number;
   med: number;

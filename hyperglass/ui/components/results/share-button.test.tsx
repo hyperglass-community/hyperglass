@@ -12,7 +12,7 @@ import type { Config } from '~/types';
 
 /**
  * The timers to fake. Not `setInterval`, `requestAnimationFrame` or `performance`:
- * jsdom runs animation frames on an interval, and framer-motion's frame loop, which
+ * jsdom runs animation frames on an interval, and Motion's frame loop, which
  * waits for one, would stall in later tests once the fake clock is dropped.
  */
 const TIMERS: NonNullable<Parameters<typeof vi.useFakeTimers>[0]>['toFake'] = [
@@ -229,8 +229,10 @@ describe('ShareButton', () => {
         await act(() => new Promise(resolve => setTimeout(resolve, 0)));
         // Focus stays where the visitor put it.
         expect(outside).toHaveFocus();
-        // Reached with the keyboard later: its tooltip shows as usual.
-        trigger.focus();
+        // Reached with the keyboard later: its tooltip shows as usual. Chakra UI v3 opens a
+        // tooltip on keyboard focus only, so move focus with the keyboard.
+        await userEvent.tab({ shift: true });
+        expect(trigger).toHaveFocus();
         expect(await screen.findByRole('tooltip', { name: 'Share Result' })).toBeInTheDocument();
       } finally {
         outside.remove();

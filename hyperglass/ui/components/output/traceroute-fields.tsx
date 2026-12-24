@@ -1,5 +1,6 @@
-import { Text, Tooltip, Badge, Link } from '@chakra-ui/react';
+import { Badge, Link, Text } from '@chakra-ui/react';
 import { useConfig } from '~/context';
+import { Tooltip } from '~/elements';
 import {
   formatAsnOrg,
   formatHopASN,
@@ -50,7 +51,8 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
   const content = isNumericAsn ? (
     <Link
       href={formatText(constants.asnLinkUrl, { asn: asnDisplay })}
-      isExternal
+      target="_blank"
+      rel="noopener noreferrer"
       fontSize="sm"
       fontFamily="mono"
       cursor="pointer"
@@ -64,7 +66,7 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
   );
 
   return (
-    <Tooltip hasArrow label={tooltipLabel} placement="top">
+    <Tooltip showArrow content={tooltipLabel} positioning={{ placement: 'top' }}>
       {content}
     </Tooltip>
   );
@@ -83,9 +85,21 @@ export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
     );
   }
 
+  // Sized by the cell, not a fixed width. Breaking at any character keeps the minimum width
+  // small, so the column shrinks on a narrow screen and grows to fit the full name when there
+  // is room, and the one clamped line ends at the cell edge, not at the first hyphen. The
+  // column is marked `fillWidth` in `tracerouteColumns`, so it is not held to an equal share.
   return (
-    <Tooltip hasArrow label={hostname} placement="top">
-      <Text as="span" fontSize="sm" fontFamily="mono" noOfLines={1} maxW="350px" {...rest}>
+    <Tooltip showArrow content={hostname} positioning={{ placement: 'top' }}>
+      <Text
+        as="span"
+        fontSize="sm"
+        fontFamily="mono"
+        lineClamp={1}
+        wordBreak="break-all"
+        minW="20ch"
+        {...rest}
+      >
         {hostname}
       </Text>
     </Tooltip>
@@ -142,7 +156,7 @@ export const LossField = (props: LossFieldProps): JSX.Element => {
       fontSize="sm"
       fontFamily="mono"
       variant="solid"
-      colorScheme={loss === 0 ? 'green' : loss < threshold ? 'yellow' : 'red'}
+      colorPalette={loss === 0 ? 'green' : loss < threshold ? 'yellow' : 'red'}
       {...rest}
     >
       {lossDisplay}

@@ -70,11 +70,19 @@ export function* buildElements(
     // Handle traceroute hops - build AS path from hop ASNs
     const hopAsns: string[] = [];
     const hopOrgs: Array<string | undefined> = [];
+    const seen = new Set<number>();
     let currentAsn = '';
 
     for (const hop of data.hops) {
       const asn = formatHopASN(hop.asn);
-      if (asn !== null && asn !== currentAsn) {
+      // Responders at the same TTL are alternatives, not successive links.
+      if (asn === null || seen.has(hop.hop_number)) {
+        continue;
+      }
+      if (typeof hop.hop_number === 'number') {
+        seen.add(hop.hop_number);
+      }
+      if (asn !== currentAsn) {
         currentAsn = asn;
         hopAsns.push(asn);
         hopOrgs.push(hop.org ?? undefined);

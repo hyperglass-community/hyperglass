@@ -103,6 +103,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
                 <TableCell
                   as="th"
                   align={column.align}
+                  fillWidth={column.fillWidth}
                   {...column.getHeaderProps()}
                   {...column.getSortByToggleProps()}
                 >
@@ -148,6 +149,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
                     // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getCellProps()
                     <TableCell
                       align={cell.column.align}
+                      fillWidth={cell.column.fillWidth}
                       bordersVertical={[bordersVertical, i]}
                       dimText={dimText}
                       {...cell.getCellProps()}
@@ -170,14 +172,14 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
           <TableIconButton
             mr={2}
             onClick={() => gotoPage(0)}
-            isDisabled={!canPreviousPage}
+            disabled={!canPreviousPage}
             aria-label={web.text.firstPage}
             icon={<DynamicIcon icon={{ fi: 'FiChevronsLeft' }} boxSize={4} />}
           />
           <TableIconButton
             mr={2}
             onClick={() => previousPage()}
-            isDisabled={!canPreviousPage}
+            disabled={!canPreviousPage}
             aria-label={web.text.previousPage}
             icon={<DynamicIcon icon={{ fa: 'FaChevronLeft' }} boxSize={3} />}
           />
@@ -199,13 +201,13 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
           <TableIconButton
             ml={2}
             onClick={nextPage}
-            isDisabled={!canNextPage}
+            disabled={!canNextPage}
             aria-label={web.text.nextPage}
             icon={<DynamicIcon icon={{ fa: 'FaChevronRight' }} boxSize={3} />}
           />
           <TableIconButton
             ml={2}
-            isDisabled={!canNextPage}
+            disabled={!canNextPage}
             aria-label={web.text.lastPage}
             icon={<DynamicIcon icon={{ fi: 'FiChevronsRight' }} boxSize={4} />}
             onClick={() => gotoPage(pageCount ? pageCount - 1 : 1)}

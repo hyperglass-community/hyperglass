@@ -1,5 +1,5 @@
 import { Accordion } from '@chakra-ui/react';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IMPORT_WAIT, makeConfig, renderWithProviders } from '~/__tests__/render';
@@ -73,7 +73,7 @@ function storedButtons(displayTarget: string) {
   return ({ data, copyValue, isQuerying, showPath }: ResultButtonsState) => (
     <>
       {showPath && <Path response={data ?? null} displayTarget={displayTarget} />}
-      <CopyButton copyValue={copyValue} isDisabled={isQuerying} />
+      <CopyButton copyValue={copyValue} disabled={isQuerying} />
     </>
   );
 }
@@ -86,7 +86,7 @@ function renderStored(
   location: { id: string; name: string } = routerOne,
 ) {
   return renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       <ResultPanel
         index={0}
         location={location}
@@ -95,7 +95,7 @@ function renderStored(
         errorLevel={data.level === 'warning' ? 'warning' : 'error'}
         buttons={storedButtons(displayTarget)}
       />
-    </Accordion>,
+    </Accordion.Root>,
     { config },
   );
 }
@@ -203,6 +203,75 @@ describe('ResultPanel', () => {
   });
 });
 
+describe('ResultPanel cache countdown', () => {
+  function cachedPanel(cacheExpiresAt: number | null) {
+    return (
+      <Accordion.Root multiple>
+        <ResultPanel
+          index={0}
+          location={routerOne}
+          queryTarget={['192.0.2.0/24']}
+          query={{ ...stored(response({ cached: true })), cacheExpiresAt }}
+          errorLevel="error"
+          buttons={storedButtons('192.0.2.0/24')}
+        />
+      </Accordion.Root>
+    );
+  }
+
+  function renderCached(cacheExpiresAt: number | null) {
+    return renderWithProviders(cachedPanel(cacheExpiresAt), { config });
+  }
+
+  it('starts again when a finished countdown gets a later expiry', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { rerender } = renderCached(Date.now() + 2000);
+      await settled();
+      expect(screen.getByText(config.web.text.cachePrefix.trim())).toBeInTheDocument();
+
+      await act(async () => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(screen.queryByText(config.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+
+      // A requery answered from the cache, with a new expiry.
+      rerender(cachedPanel(Date.now() + 90_000));
+      const prefix = (): HTMLElement => screen.getByText(config.web.text.cachePrefix.trim());
+      await waitFor(() => expect(prefix().textContent).toMatch(/01:(30|29)$/));
+
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(prefix().textContent).toMatch(/01:(25|24)$/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('counts down to the given expiry, so a remount continues where it was', async () => {
+    renderCached(Date.now() + 45_000);
+    await settled();
+
+    const prefix = screen.getByText(config.web.text.cachePrefix.trim());
+    expect(prefix.textContent).toMatch(/(45|44)$/);
+  });
+
+  it('shows no countdown for an expiry already past', async () => {
+    renderCached(Date.now() - 1000);
+    await settled();
+
+    expect(screen.queryByText(config.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+  });
+
+  it('shows no countdown without an expiry', async () => {
+    renderCached(null);
+    await settled();
+
+    expect(screen.queryByText(config.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+  });
+});
+
 describe('ResultsView', () => {
   it('renders the tags and results it is given', () => {
     renderWithProviders(
@@ -246,9 +315,9 @@ describe('Result', () => {
       target: { display: '2001:db8::/32' },
     });
     renderWithProviders(
-      <Accordion allowMultiple>
+      <Accordion.Root multiple>
         <Result index={0} queryLocation="router_one" />
-      </Accordion>,
+      </Accordion.Root>,
       { config },
     );
     await settled();

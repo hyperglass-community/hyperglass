@@ -5,7 +5,7 @@ import typing as t
 from enum import IntEnum
 
 __name__ = "hyperglass"
-__version__ = "3.0.0rc3"
+__version__ = "3.0.0"
 __author__ = "Matt Love and the Hyperglass contributors"
 __copyright__ = "Copyright 2024 Matthew Love, 2024-2026 The Hyperglass contributors"
 __license__ = "BSD 3-Clause Clear License"
@@ -120,6 +120,7 @@ PARSED_RESPONSE_FIELDS = (
     ("route_local_preference", "local_preference", "center"),
     ("route_med", "med", "center"),
     ("route_communities", "communities", "center"),
+    ("route_ext_communities", "ext_communities", "center"),
     ("route_originator", "source_rid", "right"),
     ("route_peer", "peer_rid", "right"),
     ("route_age", "age", "right"),
@@ -211,6 +212,8 @@ _SHELL_PLATFORMS = (
     "edgecore_sonic",
     "f5_linux",
     "ovs_linux",
+    "opengear_linux",
+    "zpe_nodegrid",
     "cisco_apic",
     "vyos",
     "vyos_1_3",

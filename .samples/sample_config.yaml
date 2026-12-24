@@ -181,7 +181,7 @@ docs:
   devices:
     title: "Devices"
     summary: "Devices List"
-    description: "List of all devices and locations, with identifiers, display names, networks and VRFs."
+    description: "List of all devices and locations, with identifiers, display names, groups and query types."
   queries:
     title: "Supported Queries"
     summary: "Query Types"
@@ -367,6 +367,8 @@ structured:
     #            origin ASN to the backend.
     # Default: router
     mode: "external"
+    # Seconds per external validation, independent of cache.timeout. Default: 300
+    cache_timeout: 300
     # cloudflare - needs outbound HTTPS (TCP 443) from the server to
     #              rpki.cloudflare.com.
     # routinator - needs outbound HTTP or HTTPS from the server to rpki_server_url.
@@ -565,7 +567,7 @@ web:
     width: "40%"
 
   # Image used for link previews (Open Graph): .jpg, .jpeg or .png. File must exist.
-  # Default: the Hyperglass image.
+  # Default: built from your site logo, or the Hyperglass image with the built-in logo.
   opengraph:
     image: "/etc/hyperglass/images/opengraph.png"
 
@@ -621,6 +623,7 @@ web:
     rpki_unknown: "No ROAs Exist"
     rpki_unverified: "Not Verified"
     no_communities: "No Communities"
+    no_ext_communities: "No Extended Communities"
     # Route table: an empty cell, and the weight column's tooltip.
     no_value: "N/A"
     weight_low_preferred: "Lower Weight is Preferred"
@@ -634,6 +637,7 @@ web:
     route_local_preference: "Local Preference"
     route_med: "MED"
     route_communities: "Communities"
+    route_ext_communities: "Extended Communities"
     route_originator: "Originator"
     route_peer: "Peer"
     route_age: "Age"

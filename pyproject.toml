@@ -19,18 +19,18 @@ dependencies = [
     "distro==1.9.0",
     "httpx==0.29.0",
     "loguru>=0.7.3",
-    "netmiko==4.6.0",
+    "netmiko==4.8.0",
     "paramiko==5.1.0",
-    "psutil==7.1.0",
+    "psutil==7.2.2",
     "py-cpuinfo==9.0.0",
     "pydantic>=2.11.9",
-    "redis==8.2.0",
+    "redis==8.2.1",
     "rich>=13.9.4",
     "typer>=0.29.2",
-    "uvicorn==0.37.0",
-    "xmltodict==1.0.2",
+    "uvicorn==0.58.0",
+    "xmltodict==1.1.1",
     "toml>=0.10.2",
-    "pydantic-settings==2.11.0",
+    "pydantic-settings==2.16.4",
     "pydantic-extra-types>=2.10.5",
     "litestar[brotli]>=2.22.0",
     "requests>=2.26.0",
@@ -49,6 +49,7 @@ performance = [
 
 [project.urls]
 Homepage = "https://github.com/hyperglass-community/hyperglass"
+Documentation = "https://hyperglass.dev/"
 Repository = "https://github.com/hyperglass-community/hyperglass"
 Issues = "https://github.com/hyperglass-community/hyperglass/issues"
 Changelog = "https://github.com/hyperglass-community/hyperglass/blob/main/CHANGELOG.md"
@@ -73,6 +74,7 @@ dev = [
     "ruff>=0.2.1",
     "stackprinter>=0.2.11",
     "taskipy>=1.12.2",
+    "zensical==0.1.7",
 ]
 
 [tool.uv]
@@ -91,10 +93,13 @@ constraint-dependencies = [
 ]
 # Overrides for dependencies whose declared bounds conflict with a version we
 # need and have verified is safe:
-#   - taskipy (dev only) caps psutil<7, but hyperglass pins psutil 7.1.0.
+#   - taskipy (dev only) caps psutil<7, but hyperglass pins a psutil 7 release.
+#     An override replaces the requirement, so the psutil entry below must
+#     equal the psutil pin in [project].dependencies. Renovate updates only
+#     that pin: change both, then run `uv lock`.
 override-dependencies = [
     "pillow>=13.0.0",
-    "psutil==7.1.0",
+    "psutil==7.2.2",
 ]
 
 [tool.hatch.version]
@@ -121,7 +126,9 @@ packages = ["hyperglass"]
 
 [tool.taskipy.tasks]
 check = {cmd = "task lint && task ui-lint", help = "Run all lint checks"}
-docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_list;print(create_platform_list())'"}
+docs = {cmd = "zensical serve", help = "Serve the documentation locally"}
+docs-build = {cmd = "zensical build --strict", help = "Build the documentation, failing on warnings"}
+docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_snippets;print(create_platform_snippets())'"}
 format = {cmd = "ruff format hyperglass", help = "Format Python with Ruff"}
 lint = {cmd = "ruff check hyperglass", help = "Run Ruff Linter"}
 sort = {cmd = "ruff check --select I --fix hyperglass", help = "Sort Python imports with Ruff"}

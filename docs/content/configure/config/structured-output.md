@@ -1,0 +1,256 @@
+
+## Structured
+
+Devices that return structured or easily parsed data can display tables or JSON through the REST API. Structured output is on by default for every device whose platform has a parser. Set `structured_output: false` on a device to return text. A platform without a parser returns text, and rejects an explicit `true`.
+
+Structured BGP results are available for Arista EOS, BIRD, Cisco IOS, IOS-XR and NX-OS, NVIDIA Cumulus Linux, Extreme EXOS, FRRouting, Huawei VRP, Juniper Junos, MikroTik RouterOS and SwitchOS, OpenBGPD, SONiC and VyOS 1.4 and later. Aruba AOS-CX, Dell OS9 and SmartFabric OS10, FortiGate, HPE Comware 7, IP Infusion OcNOS and PAN-OS have structured results for BGP route queries only. Their AS path and community queries, where the platform offers them, return text. Structured traceroute covers all these platforms and also Nokia SR OS, TNSR, Extreme VOSS and VyOS 1.3. See [structured output in Platforms](../../reference/platforms.md#structured-output) for the source command and limitations of each platform.
+
+When Hyperglass can't parse a structured BGP reply, a platform whose structured command prints text returns the device's text. Arista EOS, FRRouting, VyOS, SONiC, Cumulus Linux, OpenBGPD and Junos print JSON or XML, so they return an error instead. With [metrics](../../install/monitoring.md#structured-fallbacks) enabled, each reply returned as text counts in `hyperglass_structured_fallbacks_total`.
+
+When structured output is available, Hyperglass can check the RPKI state of each returned BGP prefix using one of two methods:
+
+1. **From the router's perspective** - Uses the RPKI validation state as determined by the router itself
+2. **From an external RPKI validation service** - Queries an external service to determine RPKI state independently
+
+For external validation, Hyperglass supports two backends:
+- **Cloudflare**: Uses [Cloudflare's public RPKI service](https://rpki.cloudflare.com/) via GraphQL API
+- **Routinator**: Connects to your own [Routinator](https://github.com/NLnetLabs/routinator) RPKI validator instance
+
+Hyperglass can also control which BGP communities are shown to the end user. A structured BGP route lists standard and large communities in `communities`, and extended communities, such as route targets, in `ext_communities`. The route table shows them in separate columns. The `structured.communities` mode, items and names apply to both fields. Extended communities are shown by default, so a public looking glass on a PE router can show VPN route targets. To hide them, add a `deny` item that matches the platform's spelling, such as `^(RT|target|rt|RouteTarget):`.
+
+For structured traceroute, Hyperglass can add ASN, organisation, prefix and IXP details using BGP.tools. Enabled traceroute enrichment also fills missing hostnames through bounded PTR lookups after the initial response. Router-provided hostnames stay unchanged. Disabled traceroute enrichment performs no additional lookups.
+
+PTR enrichment uses the system resolver for at most 32 distinct hop addresses. It allows four outstanding resolver calls per process, waits at most one second per lookup, and stops each batch after two seconds. The batch deadline includes waiting for a worker. A slow or failed lookup, or a batch that expires before a worker is free, leaves the hostname empty. PTR work always runs in the background, including with `mode: inline`. The UI shows resolved hostnames on subsequent enrichment polls, even while other lookups are pending.
+
+| Parameter                                    | Type            | Default Value | Description |
+| :------------------------------------------- | :-------------- | :------------ | :---------- |
+| `structured.rpki.mode`                       | String          | router        | Use `router` to use the router's view of the RPKI state, or `external` to use an external validation service. |
+| `structured.rpki.backend`                    | String          | cloudflare    | When using `external` mode, choose `cloudflare` or `routinator` as the validation backend. |
+| `structured.rpki.rpki_server_url`            | String          |               | Base URL of your Routinator HTTP API, for example `http://rpki.example.com:8323`. Required when `backend` is `routinator`. |
+| `structured.rpki.cache_timeout` | Positive integer | `300` | Seconds to retain each external validation by validator, prefix and origin ASN. Independent of `cache.timeout`. |
+| `structured.communities.mode`                | String          | deny          | Use `deny` to deny any communities listed, `permit` to _only_ permit communities listed, or `name` to append friendly names. |
+| `structured.communities.items`               | List of Strings |               | List of communities to match (used by `deny` and `permit` modes). |
+| `structured.communities.names`               | Dict            |               | Dictionary mapping BGP community codes to friendly names. Required, with at least one entry, when `mode` is `name`. |
+| `structured.ip_enrichment.enrich_traceroute` | Boolean         | false         | Enrich traceroute hops with ASN, organisation, prefix, IXP details and missing hostnames. |
+| `structured.ip_enrichment.enrich_bgproute`   | Boolean         | false         | Enrich BGP routes with AS path organisation names and next-hop details when the query runs. When `false`, the UI loads AS path organisation names when the user opens the AS path. |
+| `structured.ip_enrichment.mode`              | String          | inline        | `inline` enriches the result before Hyperglass returns it. `async` returns the result first, then enriches it in the background and the UI fetches the enriched result. |
+| `structured.ip_enrichment.whois_host`        | String          | bgp.tools     | WHOIS server for ASN, prefix and organisation lookups. `/api/aspath/enrich` uses it too. |
+| `structured.ip_enrichment.whois_port`        | Integer         | 43            | TCP port of the WHOIS server. |
+| `structured.ip_enrichment.whois_timeout`     | Float           | 10            | Seconds allowed for a single-address WHOIS lookup. |
+| `structured.ip_enrichment.whois_bulk_timeout` | Float          | 15            | Seconds allowed for a bulk WHOIS lookup. |
+| `structured.ip_enrichment.reverse_dns.workers` | Integer       | 4             | PTR lookups in flight at once, per worker process, for missing traceroute hop names. |
+| `structured.ip_enrichment.reverse_dns.max_addresses` | Integer | 32            | Most distinct hop addresses looked up for one traceroute. |
+| `structured.ip_enrichment.reverse_dns.lookup_timeout` | Float  | 1             | Seconds allowed for one PTR lookup. |
+| `structured.ip_enrichment.reverse_dns.query_timeout` | Float   | 2             | Seconds allowed for all PTR lookups of one traceroute. |
+| `structured.enable_for_traceroute`           | Boolean         |               | Set to `false` to return text traceroute output on every device. When unset, each device's `structured_output` setting applies. |
+| `structured.enable_for_bgp_route`            | Boolean         |               | Set to `false` to return text BGP route output on every device. When unset, each device's `structured_output` setting applies. |
+
+External validation results expire five minutes after lookup by default. Reading a result does not restart that timer. A newly run query can reuse a validation up to five minutes old. A cached query response can still display the earlier state until the response itself expires or is refreshed.
+
+### RPKI Examples
+
+#### Show RPKI State from the Device's Perspective
+
+```yaml title="config.yaml" hl_lines="2"
+structured:
+    rpki:
+        mode: router
+```
+
+#### Show RPKI State from Cloudflare's Public Service
+
+```yaml title="config.yaml" hl_lines="2 3 4"
+structured:
+    rpki:
+        mode: external
+        backend: cloudflare
+```
+
+#### Show RPKI State from a Custom Routinator Server
+
+```yaml title="config.yaml" hl_lines="2 3 4 5"
+structured:
+    rpki:
+        mode: external
+        backend: routinator
+        rpki_server_url: "http://rpki.example.com:8323"
+```
+
+!!! info
+
+    **Routinator URL Format**
+
+    The `rpki_server_url` should be the base URL of your Routinator HTTP API. Routinator serves HTTP on port 8323 by default, not on the RTR port (3323). Do not include the `/validity` path because Hyperglass appends it automatically.
+
+### Community Filtering Examples
+
+#### Deny Listed Communities by Regex pattern
+
+```yaml title="config.yaml" hl_lines="5 6"
+structured:
+    communities:
+        mode: deny
+        items:
+            - '^65000:1\d+$' # don't show any communities starting with 65000:1. 65000:1234 would be denied, but 65000:4321 would be permitted.
+            - "65000:2345" # don't show the 65000:2345 community.
+```
+
+#### Permit only Listed Communities
+
+```yaml title="config.yaml" hl_lines="5 6"
+structured:
+    communities:
+        mode: permit
+        items:
+            - "^65000:.*$" # permit any communities starting with 65000, but no others.
+            - "1234:1" # permit only the 1234:1 community.
+```
+
+#### Append Friendly Names to Communities
+
+```yaml title="config.yaml" hl_lines="2 3 4 5 6 7 8 9 10"
+structured:
+    communities:
+        mode: name
+        names:
+            "65000:1000": "Upstream Any"
+            "65000:1001": "Upstream A (all locations)"
+            "65000:1101": "Upstream A Location 1"
+            "65000:1201": "Upstream A Location 2"
+            "65000:1002": "Upstream B (all locations)"
+            "65000:1102": "Upstream B Location 1"
+            "65000:2000": "IXP Any"
+```
+
+### IP Enrichment Examples
+
+!!! info
+
+    **IP Enrichment Lookups**
+
+    Hyperglass looks up enrichment data from BGP.tools over WHOIS (TCP port 43) at query time. Each worker process caches IP lookup results in memory for 5 minutes, up to 4,096 addresses. ASN organisation names learned from those lookups stay in memory until the worker restarts. Hyperglass writes no enrichment cache to disk. Lookups use plain-text WHOIS and send each public hop address, next hop and ASN to BGP.tools. See [Data Sent to Third Parties](../../reference/third-party-data.md).
+
+#### Enable IP Enrichment for Traceroute
+
+```yaml title="config.yaml" hl_lines="2 3"
+structured:
+    ip_enrichment:
+        enrich_traceroute: true
+```
+
+#### Enrich in the Background
+
+```yaml title="config.yaml" hl_lines="2 3 4 5"
+structured:
+    ip_enrichment:
+        mode: async
+        enrich_traceroute: true
+        enrich_bgproute: true
+```
+
+### Structured Traceroute Configuration
+
+In standard CLI traces, different responders at the same hop appear on separate rows. A timeout on a hop with multiple responders gets a separate row because its address is unknown. The API exposes the first three probe slots as `rtt1`, `rtt2` and `rtt3`. Loss, average, last, best and worst times account for all probes in that row.
+
+The AS path summary and graph use the first known ASN at each hop. Other responders at the same hop remain visible in the table. They are alternatives, so their order does not imply a link between them.
+
+!!! info
+
+    **Structured Traceroute Support**
+
+    Structured traceroute with rich metadata is available for:
+    - **FRRouting and SONiC**: Parses Unix-style traceroute output with load balancing and multi-path support
+    - **Huawei VRP**: Parses Unix-style traceroute output
+    - **MikroTik RouterOS/SwitchOS**: Parses multi-table format with statistics
+    - **EOS, Junos, Cisco, Nokia, BIRD, OpenBGPD, VyOS, TNSR, Extreme EXOS and VOSS**: Parses standard numbered CLI output, retaining unfamiliar formats as text. EOS, BIRD, OpenBGPD, and VyOS have captured lab fixtures. Remaining hardware formats require validation.
+
+    When a traceroute parser cannot read the device's output, or finds no hops in it, the query returns the device's text and counts it in `hyperglass_structured_fallbacks_total`. The result's source is the device's `name`.
+
+    When IP enrichment is enabled, traceroute hops are enhanced with ASN numbers, organization names, prefixes, and IXP detection.
+
+#### Complete Structured Traceroute Setup
+
+Structured BGP and traceroute parsers are on by default for each device whose platform has them. Set `structured_output: false` on a device to return text.
+
+```yaml title="config.yaml" hl_lines="2 3 4 5 6 7 8 9 10 11 12 13"
+structured:
+    rpki:
+        mode: external
+        backend: routinator
+        rpki_server_url: "http://rpki.example.com:8323"
+    communities:
+        mode: name
+        names:
+            "65000:1000": "Transit Routes"
+            "65000:2000": "Peer Routes"
+    ip_enrichment:
+        enrich_traceroute: true
+```
+
+#### Structured Traceroute with Cloudflare RPKI
+
+```yaml title="config.yaml" hl_lines="2 3 4 5 6"
+structured:
+    rpki:
+        mode: external
+        backend: cloudflare
+    ip_enrichment:
+        enrich_traceroute: true
+```
+
+#### Minimal Structured Traceroute (No IP Enrichment)
+
+```yaml title="config.yaml" hl_lines="2 3 4"
+structured:
+    ip_enrichment:
+        enrich_traceroute: false  # Traceroute shows basic hop info without ASN/org data
+        enrich_bgproute: false    # BGP routes are not enriched when the query runs
+```
+
+!!! warning
+
+    **IP Enrichment Dependency**
+
+    Without IP enrichment enabled:
+    - Traceroute hops show addresses, RTT values and router-provided hostnames, but no supplemental ASN or organization data
+    - BGP next-hop IPs will not show ASN/organization tooltips
+    - No ASN organization names in copied BGP route text
+    - AS path organization names load only when the user opens the AS path
+    - IXP detection will not function
+
+    For the full structured traceroute and BGP route experience with rich metadata, enable the appropriate enrichment settings.
+
+### BGP Route Enrichment
+
+BGP route enrichment has two modes for ASN and organization lookups.
+
+#### Early Enrichment (On-Query)
+
+When `enrich_bgproute: true`, Hyperglass enriches each route when the query runs:
+
+- AS path entries show organization names.
+- Next-hop IPs show the peer ASN and organization, for example `192.0.2.1 (ASN Organization)`.
+- Copied text includes enriched data: `37468 (Organization) → 12956 (Organization)`.
+- With the default `mode: inline`, the lookups add a delay to the query. Set `mode: async` to return the result first.
+- With `mode: async`, the UI fetches the enriched result from `GET /api/query/{query_id}/enrichment`. Hyperglass registers that endpoint only when a query can defer its enrichment: with `enrich_traceroute: true`, which also defers missing hop names, or with `enrich_bgproute: true` and `mode: async`.
+
+```yaml title="config.yaml" hl_lines="3"
+structured:
+    ip_enrichment:
+        enrich_bgproute: true
+```
+
+#### Lazy Enrichment (On-Demand)
+
+When `enrich_bgproute: false` (default), Hyperglass does not enrich routes when the query runs:
+
+- The query returns without enrichment lookups.
+- Organization names load when the user opens the AS path.
+- Next-hop IPs have no ASN or organization details.
+- Copied text does not include organization names.
+
+```yaml title="config.yaml" hl_lines="3"
+structured:
+    ip_enrichment:
+        enrich_bgproute: false
+```

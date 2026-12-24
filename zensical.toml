@@ -1,0 +1,115 @@
+[project]
+site_name = "hyperglass"
+site_url = "https://hyperglass.dev/"
+repo_url = "https://github.com/hyperglass-community/hyperglass"
+docs_dir = "docs/content"
+site_dir = "site"
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Introduction" = "index.md" },
+  { "Getting started" = [
+    { "Quick start" = "getting-started/quick-start.md" },
+  ] },
+  { "Install & operate" = [
+    { "Installation" = "install/index.md" },
+    { "Using Docker" = "install/docker.md" },
+    { "Manual installation" = "install/manual.md" },
+    { "Reverse proxy" = "install/reverse-proxy.md" },
+    { "Upgrading" = "install/upgrading.md" },
+    { "Health & monitoring" = "install/monitoring.md" },
+    { "Caching" = "install/caching.md" },
+    { "Query rate limit" = "install/query-limit.md" },
+  ] },
+  { "Configure" = [
+    { "Overview" = "configure/index.md" },
+    { "Config file" = [
+      { "Config file" = "configure/config/index.md" },
+      { "API docs" = "configure/config/api-docs.md" },
+      { "Logging & webhooks" = "configure/config/logging.md" },
+      { "Messages" = "configure/config/messages.md" },
+      { "Share snapshots" = "configure/config/share.md" },
+      { "Structured output" = "configure/config/structured-output.md" },
+      { "Web UI" = "configure/config/web-ui.md" },
+    ] },
+    { "Devices file" = [
+      { "Devices file" = "configure/devices/index.md" },
+      { "Credentials" = "configure/devices/credentials.md" },
+      { "HTTP device" = "configure/devices/http-device.md" },
+      { "SSH proxy" = "configure/devices/ssh-proxy.md" },
+      { "Device onboarding" = "configure/devices/onboarding.md" },
+    ] },
+    { "Directives file" = [
+      { "Directives file" = "configure/directives/index.md" },
+      { "Add your own command" = "configure/directives/add-your-own-command.md" },
+    ] },
+  ] },
+  { "Use" = [
+    { "User guide" = "use/user-guide.md" },
+  ] },
+  { "Reference" = [
+    { "Complete configuration" = "reference/complete-config.md" },
+    { "Platforms" = "reference/platforms.md" },
+    { "Environment variables" = "reference/environment-variables.md" },
+    { "Data sent to third parties" = "reference/third-party-data.md" },
+  ] },
+  { "Extend" = [
+    { "Plugins" = "extend/plugins.md" },
+  ] },
+  { "Project" = [
+    { "Changelog" = "project/changelog.md" },
+    { "Security" = "project/security.md" },
+    { "Contributors" = "project/contributors.md" },
+    { "License" = "project/license.md" },
+  ] },
+]
+
+[project.theme]
+logo = "hyperglass-icon-dark.svg"
+favicon = "img/favicon.ico"
+features = ["content.code.copy"]
+
+# Follow the system colour scheme by default; the header toggle cycles
+# system -> light -> dark and remembers the choice. "custom" colours are the
+# Hyperglass red, defined in stylesheets/extra.css.
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.md_in_html]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.toc]
+permalink = true
+[project.markdown_extensions.pymdownx.details]
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+[project.markdown_extensions.pymdownx.highlight]
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.snippets]
+base_path = ["."]
+check_paths = true

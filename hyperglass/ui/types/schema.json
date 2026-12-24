@@ -25,6 +25,12 @@
           },
           "type": "array"
         },
+        "ext_communities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "filtered": {
           "type": "boolean"
         },
@@ -96,6 +102,7 @@
         "as_path",
         "as_set_origin",
         "communities",
+        "ext_communities",
         "next_hop",
         "source_as",
         "source_rid",
@@ -523,8 +530,15 @@
       "description": "Validation model for params.opengraph.",
       "properties": {
         "image": {
-          "format": "file-path",
-          "type": "string"
+          "anyOf": [
+            {
+              "format": "file-path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -536,6 +550,17 @@
     "QueryResponse": {
       "description": "Looking glass response",
       "properties": {
+        "cache_expires_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds until the cached result of this query expires, read after the response was cached or found in the cache. `null` when the cache entry is gone or has no expiry. Only on successful responses."
+        },
         "cached": {
           "description": "`true` if the response is from a previously cached query.",
           "type": "boolean"
@@ -547,6 +572,16 @@
             "failed"
           ],
           "type": "string"
+        },
+        "enrichment_generation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "format": {
           "description": "Response [MIME Type](http://www.iana.org/assignments/media-types/media-types.xhtml). Supported values: `text/plain` and `application/json`.",
@@ -611,6 +646,7 @@
         "output",
         "id",
         "enrichment",
+        "enrichment_generation",
         "level",
         "random",
         "cached",
@@ -618,7 +654,8 @@
         "keywords",
         "timestamp",
         "format",
-        "refresh_in"
+        "refresh_in",
+        "cache_expires_in"
       ],
       "title": "Query Response",
       "type": "object"
@@ -777,6 +814,9 @@
         "noCommunities": {
           "type": "string"
         },
+        "noExtCommunities": {
+          "type": "string"
+        },
         "noIp": {
           "type": "string"
         },
@@ -826,6 +866,9 @@
           "type": "string"
         },
         "routeCommunities": {
+          "type": "string"
+        },
+        "routeExtCommunities": {
           "type": "string"
         },
         "routeLocalPreference": {
@@ -1052,6 +1095,7 @@
         "rpkiUnknown",
         "rpkiUnverified",
         "noCommunities",
+        "noExtCommunities",
         "noValue",
         "weightLowPreferred",
         "weightHighPreferred",
@@ -1063,6 +1107,7 @@
         "routeLocalPreference",
         "routeMed",
         "routeCommunities",
+        "routeExtCommunities",
         "routeOriginator",
         "routePeer",
         "routeAge",

@@ -1,5 +1,5 @@
 import { Accordion, Box } from '@chakra-ui/react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useMemo } from 'react';
 import { AnimatedDiv } from '~/elements';
 import { prefillLink, queryPrefill, useFormState } from '~/hooks';
@@ -56,9 +56,9 @@ export const ResultsView = (props: ResultsViewProps): JSX.Element => {
         animate={{ opacity: 1, y: 0 }}
         maxW={{ base: '100%', md: '75%' }}
       >
-        <Accordion allowMultiple defaultIndex={defaultIndex}>
+        <Accordion.Root multiple defaultValue={defaultIndex?.map(String)}>
           <AnimatePresence>{children}</AnimatePresence>
-        </Accordion>
+        </Accordion.Root>
       </AnimatedDiv>
     </>
   );

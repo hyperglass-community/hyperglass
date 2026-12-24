@@ -1,5 +1,5 @@
 import { Accordion } from '@chakra-ui/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BiError } from 'react-icons/bi';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +48,7 @@ const route: Route = {
   as_path: [65001, 64496],
   as_set_origin: false,
   communities: ['65001:100'],
+  ext_communities: [],
   next_hop: '198.51.100.1',
   source_as: 64496,
   source_rid: '198.51.100.1',
@@ -116,9 +117,9 @@ interface RenderOptions {
 
 function renderResult({ queryLocation = 'router_one', config }: RenderOptions = {}) {
   return renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       <Result index={0} queryLocation={queryLocation} />
-    </Accordion>,
+    </Accordion.Root>,
     { config },
   );
 }
@@ -167,7 +168,7 @@ function actionButtons(): HTMLElement[] {
 }
 
 beforeEach(() => {
-  // framer-motion measures layout with `window.scrollTo`, which jsdom does not implement.
+  // Motion measures layout with `window.scrollTo`, which jsdom does not implement.
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   useFormState.setState({ ...initialFormState, form, status: 'results' }, true);
   // Silence the `console.error` calls `Result` makes for every non-success response.
@@ -546,12 +547,57 @@ describe('Result', () => {
   });
 
   describe('cache indicator', () => {
-    it('shows the cache countdown for a cached response', async () => {
+    it("counts down from the entry's remaining lifetime, not the configured timeout", async () => {
+      // The configured timeout is 120 seconds; the entry has 90 left.
+      expect(testConfig.cache.timeout).toBe(120);
+      stubFetch(answer(response({ cached: true, cache_expires_in: 90 })));
+      renderResult();
+      await settled();
+
+      const prefix = screen.getByText(testConfig.web.text.cachePrefix.trim());
+      expect(prefix.textContent).toMatch(/(01:30|01:29)$/);
+    });
+
+    it('hides the countdown but keeps the cache icon when the entry has no expiry', async () => {
+      stubFetch(answer(response({ cached: true, cache_expires_in: null })));
+      const { container } = renderResult();
+      await settled();
+
+      expect(screen.queryByText(testConfig.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+      // The lightning icon is the only tooltip trigger in the result's body.
+      await waitFor(
+        () =>
+          expect(
+            container.querySelector('.chakra-accordion__itemBody .chakra-tooltip__trigger svg'),
+          ).toBeTruthy(),
+        IMPORT_WAIT,
+      );
+    });
+
+    it('hides the countdown for a cached response without cache_expires_in', async () => {
       stubFetch(answer(response({ cached: true })));
       renderResult();
       await settled();
 
-      expect(screen.getByText(testConfig.web.text.cachePrefix.trim())).toBeInTheDocument();
+      expect(screen.queryByText(testConfig.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+    });
+
+    it('empties the countdown once the entry has expired', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        stubFetch(answer(response({ cached: true, cache_expires_in: 2 })));
+        renderResult();
+        await settled();
+        expect(screen.getByText(testConfig.web.text.cachePrefix.trim())).toBeInTheDocument();
+
+        await act(async () => {
+          vi.advanceTimersByTime(3000);
+        });
+
+        expect(screen.queryByText(testConfig.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("shows the cache time in a tooltip on wide screens, in the viewer's time zone", async () => {
@@ -577,7 +623,7 @@ describe('Result', () => {
             dispatchEvent: () => false,
           }) as MediaQueryList,
       );
-      stubFetch(answer(response({ cached: true, timestamp })));
+      stubFetch(answer(response({ cached: true, cache_expires_in: 90, timestamp })));
       const { container } = renderResult();
       await settled();
 

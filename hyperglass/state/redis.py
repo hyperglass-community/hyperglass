@@ -81,6 +81,13 @@ class RedisManager:
             return
         self.instance.delete(key)
 
+    def ttl(self, key: t.Union[str, t.Sequence[str]]) -> int:
+        """Get the seconds a cache key has left before it expires.
+
+        As Redis returns it: `-1` when the key has no expiry, `-2` when it does not exist.
+        """
+        return self.instance.ttl(self.key(key))
+
     def get(
         self,
         key: t.Union[str, t.Sequence[str]],
@@ -123,6 +130,11 @@ class RedisManager:
         if isinstance(value, bytes):
             return pickle.loads(value)  # noqa
         return None
+
+    def get_map_items(self, key: str, *items: str) -> tuple[t.Any, ...]:
+        """Read decoded hash fields in one Redis operation."""
+        values = self.instance.hmget(self.key(key), items)
+        return tuple(pickle.loads(value) if isinstance(value, bytes) else None for value in values)  # noqa: S301
 
     def set_map_item(self, key: str, item: str, value: t.Any) -> None:
         """Add a value to a hash map (dict)."""

@@ -1,5 +1,5 @@
 import { Flex, IconButton } from '@chakra-ui/react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { useConfig } from '~/context';
 import { AnimatedDiv, DynamicIcon } from '~/elements';
 import { useColorValue, useFormState, useOpposingColor } from '~/hooks';
@@ -39,11 +39,12 @@ export const ResetButton = (props: ResetButtonProps): JSX.Element => {
             <IconButton
               lineHeight={0}
               color="current"
-              variant="unstyled"
+              unstyled
               aria-label={web.text.resetForm}
               onClick={resetForm}
-              icon={<DynamicIcon icon={{ fa: 'FaAngleLeft' }} boxSize={8} />}
-            />
+            >
+              <DynamicIcon icon={{ fa: 'FaAngleLeft' }} boxSize={8} />
+            </IconButton>
           </Flex>
         </AnimatedDiv>
       )}

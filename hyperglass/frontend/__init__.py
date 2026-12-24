@@ -401,6 +401,14 @@ async def build_ui(app_path: Path, ui_path: t.Optional[Path] = None):
     return messages
 
 
+def _pillow_color(color: t.Any) -> t.Any:
+    """Return a colour Pillow accepts."""
+    # Theme colours are Pydantic `Color` objects, which Pillow does not accept.
+    if hasattr(color, "as_hex"):
+        return color.as_hex()
+    return color
+
+
 def generate_opengraph(
     image_path: Path,
     max_width: int,
@@ -437,14 +445,18 @@ def generate_opengraph(
             src.thumbnail((max_width, max_height))
 
         # Only impose a background image if the original image has
-        # alpha/transparency channels
-        if src.mode in ("RGBA", "LA"):
+        # alpha/transparency channels, palette transparency included
+        if src.has_transparency_data:
             log.debug("Opengraph image has transparency, converting...")
-            background = Image.new("RGB", (max_width, max_height), background_color)
-            background.paste(src, box=center_point(background, src))
+            src = src.convert("RGBA")
+            background = Image.new("RGB", (max_width, max_height), _pillow_color(background_color))
+            background.paste(src, box=center_point(background, src), mask=src)
             dst = background
-        else:
+        elif src.mode in ("RGB", "L"):
             dst = src
+        else:
+            # JPEG cannot hold other modes, such as the palette of an optimised PNG.
+            dst = src.convert("RGB")
 
         # Save new image to derived target path
         dst.save(dst_path)
@@ -457,6 +469,96 @@ def generate_opengraph(
         log.bind(path=str(dst_path)).debug("OpenGraph image ready")
 
     return True
+
+
+def opengraph_source(web: t.Any) -> t.Tuple[Path, t.Any, bool]:
+    """Choose the OpenGraph source image, its background colour, and whether it is a logo.
+
+    An explicit `web.opengraph.image` comes first. Otherwise a custom site logo
+    supplies the image: the dark logo, which is drawn for the dark background
+    the image gets, or the light logo on a white background when only the
+    light logo is custom. An installation with the built-in logos keeps the
+    built-in image.
+    """
+    # Project
+    from hyperglass.models.config.web import Logo
+    from hyperglass.models.config.opengraph import DEFAULT_OPENGRAPH_IMAGE
+
+    colors = web.theme.colors
+    if web.opengraph.image is not None:
+        return Path(web.opengraph.image), colors.black, False
+
+    dark, light = Path(web.logo.dark), Path(web.logo.light)
+    if dark != Path(Logo.model_fields["dark"].default):
+        return dark, colors.black, True
+    if light != Path(Logo.model_fields["light"].default):
+        return light, colors.white, True
+    return DEFAULT_OPENGRAPH_IMAGE, colors.black, False
+
+
+def generate_opengraph_from_logo(
+    logo_path: Path,
+    max_width: int,
+    max_height: int,
+    target_path: Path,
+    background_color: t.Any,
+) -> bool:
+    """Generate an OpenGraph image with a logo centred on a solid background."""
+    # Standard Library
+    from io import BytesIO
+
+    # Third Party
+    from PIL import Image
+
+    dst_path = target_path / "opengraph.jpg"
+    background_color = _pillow_color(background_color)
+
+    # Read the logo from its own path. Copying it into `target_path` could
+    # overwrite, then delete, a logo that `migrate_images` wrote there.
+    if logo_path.suffix.lower() == ".svg":
+        # Third Party
+        import cairosvg
+
+        rendered = cairosvg.svg2png(url=str(logo_path), output_width=max_width)
+        logo = Image.open(BytesIO(rendered))
+    else:
+        logo = Image.open(logo_path)
+
+    with logo:
+        # Convert every mode, palette images included, so the logo always gets the
+        # full-size background and saves as JPEG.
+        src = logo.convert("RGBA")
+    # Keep a margin, so a wide logo does not touch the edges of the preview.
+    src.thumbnail((max_width * 4 // 5, max_height * 4 // 5))
+    background = Image.new("RGB", (max_width, max_height), background_color)
+    x = (max_width - src.size[0]) // 2
+    y = (max_height - src.size[1]) // 2
+    background.paste(src, (x, y), src)
+    background.save(dst_path, format="JPEG")
+    log.bind(source=str(logo_path), path=str(dst_path)).debug("OpenGraph image ready")
+
+    return True
+
+
+def write_opengraph(web: t.Any, images_dir: Path) -> bool:
+    """Write `opengraph.jpg` from the chosen source image.
+
+    A site logo that cannot be read as an image falls back to the built-in
+    image, so it does not fail a build that only copied the logo before.
+    """
+    # Project
+    from hyperglass.models.config.opengraph import DEFAULT_OPENGRAPH_IMAGE
+
+    image, background, from_logo = opengraph_source(web)
+    if from_logo:
+        try:
+            return generate_opengraph_from_logo(image, 1200, 630, images_dir, background)
+        except Exception as err:
+            log.bind(logo=str(image), error=str(err)).warning(
+                "Could not build the OpenGraph image from the site logo, using the built-in image"
+            )
+            image, background = DEFAULT_OPENGRAPH_IMAGE, web.theme.colors.black
+    return generate_opengraph(image, 1200, 630, images_dir, background)
 
 
 def migrate_images(app_path: Path, params: "UIParameters"):
@@ -695,13 +797,7 @@ async def build_frontend(  # noqa: C901
 
     migrate_images(app_path, params)
 
-    generate_opengraph(
-        params.web.opengraph.image,
-        1200,
-        630,
-        images_dir,
-        params.web.theme.colors.black,
-    )
+    write_opengraph(params.web, images_dir)
 
     env_config.update({"HYPERGLASS_BUILD_ID": build_id})
     dot_env_file.write_text("\n".join(f"{k}={v}" for k, v in env_config.items()))

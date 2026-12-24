@@ -49,15 +49,15 @@ def test_version_update_includes_all_deployment_pins(
     # pyproject.toml reads the version from constants.py, so it is not a target.
     assert "pyproject.toml" not in {name for name, _, _ in upgrades}
     assert f'__version__ = "{python_version}"' in version.CONSTANTS.read_text()
-    for relative in ("hyperglass/ui/package.json", "docs/package.json"):
+    for relative in ("hyperglass/ui/package.json",):
         assert f'"version": "{release_version}"' in (tmp_path / relative).read_text()
     compose = (tmp_path / "compose.yaml").read_text()
-    guide = (tmp_path / "docs/content/installation/docker.mdx").read_text()
+    guide = (tmp_path / "docs/content/install/docker.md").read_text()
     assert f"ghcr.io/hyperglass-community/hyperglass:{release_version}" in compose
     assert guide.count(f"/hyperglass/v{release_version}/") == 2
     assert f"`v{release_version}`" in guide
     assert f"ghcr.io/hyperglass-community/hyperglass:{release_version}" in guide
-    upgrade = (tmp_path / "docs/content/installation/upgrading.mdx").read_text()
+    upgrade = (tmp_path / "docs/content/install/upgrading.md").read_text()
     assert f"`v{release_version}`" in upgrade
     # Every release pin moves, including any the previous version left behind.
     pins = version.RELEASE_PIN_PATTERN.findall(compose + guide + upgrade)
