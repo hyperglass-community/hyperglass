@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+- Standard CLI traceroutes show separate rows for responders at the same hop and include all probes in the statistics. The AS path uses the first known ASN per hop. ([#838](https://github.com/hyperglass-community/hyperglass/issues/838))
 - The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
 - The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree today, because each cache hit renews the entry to the full timeout. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
 
