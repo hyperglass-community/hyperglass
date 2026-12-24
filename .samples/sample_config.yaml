@@ -71,9 +71,10 @@ plugins:
 # ---------------------------------------------------------------------------
 
 cache:
-  # Seconds a device response stays cached. A cache hit restarts the timer, and
-  # the UI countdown uses the same value. Default: 120
+  # Seconds a device response stays cached. Default: 120
   timeout: 120
+  # Restart the timer on each hit. Set to false for a fixed lifetime.
+  renew_on_hit: true
   # Show the cache icon and countdown on cached results in the UI. Default: true
   show_text: true
   refresh:
