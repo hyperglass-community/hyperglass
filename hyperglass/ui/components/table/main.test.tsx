@@ -30,24 +30,23 @@ async function renderTable(options: Parameters<typeof renderWithProviders>[1] = 
   return result;
 }
 
-/** The width, in pixels, of `px` or `em` in a media query (1em = 16px). */
+/** Convert a media query width to pixels (1em or 1rem = 16px). */
 function toPx(value: string, unit: string): number {
-  return unit === 'em' ? Number(value) * 16 : Number(value);
+  return unit === 'px' ? Number(value) : Number(value) * 16;
 }
 
 /**
- * Report a 1280 px wide viewport, where the table shows its page size select. jsdom has
- * no layout, and its stub `matchMedia` matches nothing, so the table is a phone otherwise.
+ * Set the width that Chakra sees in media queries, independent of jsdom's default viewport.
  */
-function desktop(width = 1280): void {
+function setViewport(width: number): void {
   const original = window.matchMedia;
   vi.spyOn(window, 'matchMedia').mockImplementation(query => {
-    const min = /min-width:\s*([\d.]+)(px|em)/.exec(query);
-    const max = /max-width:\s*([\d.]+)(px|em)/.exec(query);
+    const min = /min-width:\s*([\d.]+)(px|em|rem)/.exec(query);
+    const max = /max-width:\s*([\d.]+)(px|em|rem)/.exec(query);
     const matches =
       (min === null || width >= toPx(min[1], min[2])) &&
       (max === null || width <= toPx(max[1], max[2]));
-    return { ...original(query), matches };
+    return Object.defineProperty(original(query), 'matches', { value: matches });
   });
 }
 
@@ -86,7 +85,7 @@ describe('Table pagination', () => {
   // #548: the page size select had no name, and its options and the page count were
   // fixed English.
   it('names the page size select and its options from web.text', async () => {
-    desktop();
+    setViewport(1280);
     await renderTable();
 
     const select = screen.getByRole('combobox', { name: 'Rows per page' });
@@ -101,6 +100,7 @@ describe('Table pagination', () => {
   });
 
   it('shows the page count without the select on a phone', async () => {
+    setViewport(375);
     await renderTable();
 
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('Table pagination', () => {
   });
 
   it('changes the page size from the select', async () => {
-    desktop();
+    setViewport(1280);
     await renderTable();
 
     const select = screen.getByRole('combobox', { name: 'Rows per page' });
@@ -135,7 +135,7 @@ describe('Table pagination', () => {
         },
       },
     });
-    desktop();
+    setViewport(1280);
     await renderTable({ config });
 
     for (const name of ['Première page', 'Page précédente', 'Page suivante', 'Dernière page']) {
