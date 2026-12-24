@@ -164,3 +164,32 @@ def test_route_table_validates_in_one_batch(monkeypatch, session_test):
     assert states["10.0.0.0/8"] == 3  # Not global: keeps the router value.
     assert all(states[prefix] == 1 for prefix, _ in PAIRS)
     assert [r.rpki_state for r in table.routes if not r.as_path] == [3]
+
+
+def test_validation_expiry_is_per_pair(monkeypatch, session_test):
+    cache = rpki.use_state("cache")
+    params = rpki.use_state("params")
+    params.structured.rpki.cache_timeout = 37
+    rpki.use_state().redis.set("params", params)
+    post = Mock(return_value=_graphql())
+    monkeypatch.setattr(rpki.BaseExternal, "_post", post)
+    first, second = PAIRS[:2]
+    key = cache.key(rpki._cache_item(*first, "cloudflare", ""))
+    assert rpki.rpki_state(*first) == 1
+    assert 0 < cache.instance.ttl(key) <= 37
+    cache.instance.expire(key, 10)
+    rpki.rpki_states([first, second])
+    assert 0 < cache.instance.ttl(key) <= 10
+    cache.instance.expire(key, 0)
+    post.return_value = _graphql("invalid")
+    states = rpki.rpki_states([first, second])
+    assert states[(first[0], str(first[1]))] == 0
+    assert states[(second[0], str(second[1]))] == 1
+    assert post.call_count == 3
+
+
+def test_validator_names_with_repeated_labels_are_distinct():
+    cache = rpki.use_state("cache")
+    names = ["https://validator.a.a.example", "https://validator.a.example"]
+    keys = {cache.key(rpki._cache_item(*PAIRS[0], "routinator", name)) for name in names}
+    assert len(keys) == 2

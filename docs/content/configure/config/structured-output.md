@@ -27,6 +27,7 @@ PTR enrichment uses the system resolver for at most 32 distinct hop addresses. I
 | `structured.rpki.mode`                       | String          | router        | Use `router` to use the router's view of the RPKI state, or `external` to use an external validation service. |
 | `structured.rpki.backend`                    | String          | cloudflare    | When using `external` mode, choose `cloudflare` or `routinator` as the validation backend. |
 | `structured.rpki.rpki_server_url`            | String          |               | Base URL of your Routinator HTTP API, for example `http://rpki.example.com:8323`. Required when `backend` is `routinator`. |
+| `structured.rpki.cache_timeout` | Positive integer | `300` | Seconds to retain each external validation by validator, prefix and origin ASN. Independent of `cache.timeout`. |
 | `structured.communities.mode`                | String          | deny          | Use `deny` to deny any communities listed, `permit` to _only_ permit communities listed, or `name` to append friendly names. |
 | `structured.communities.items`               | List of Strings |               | List of communities to match (used by `deny` and `permit` modes). |
 | `structured.communities.names`               | Dict            |               | Dictionary mapping BGP community codes to friendly names. Required, with at least one entry, when `mode` is `name`. |
@@ -43,6 +44,8 @@ PTR enrichment uses the system resolver for at most 32 distinct hop addresses. I
 | `structured.ip_enrichment.reverse_dns.query_timeout` | Float   | 2             | Seconds allowed for all PTR lookups of one traceroute. |
 | `structured.enable_for_traceroute`           | Boolean         |               | Set to `false` to return text traceroute output on every device. When unset, each device's `structured_output` setting applies. |
 | `structured.enable_for_bgp_route`            | Boolean         |               | Set to `false` to return text BGP route output on every device. When unset, each device's `structured_output` setting applies. |
+
+External validation results expire five minutes after lookup by default. Reading a result does not restart that timer. A newly run query can reuse a validation up to five minutes old. A cached query response can still display the earlier state until the response itself expires or is refreshed.
 
 ### RPKI Examples
 
