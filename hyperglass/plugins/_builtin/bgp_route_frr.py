@@ -9,7 +9,7 @@ from pydantic import PrivateAttr
 
 # Project
 from hyperglass.exceptions.private import ParsingError
-from hyperglass.models.parsing.frr import FRRBGPTable, frr_bgp_table
+from hyperglass.models.parsing.frr import FRRBGPTable, frr_bgp_table, parse_local_as
 
 # Local
 from .._structured_bgp import StructuredBGPPlugin
@@ -95,4 +95,9 @@ class BGPRoutePluginFrr(StructuredBGPPlugin):
         if not tables:
             return None
 
-        return frr_bgp_table(tables, vrf=parsed.get("vrfName") or vrf)
+        return frr_bgp_table(
+            tables,
+            vrf=parsed.get("vrfName") or vrf,
+            # AS path and community replies name the router's AS (#840).
+            local_as=parse_local_as(parsed.get("localAS")),
+        )
