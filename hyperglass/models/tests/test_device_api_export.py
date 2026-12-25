@@ -95,7 +95,11 @@ def test_select_directive_exports_options_and_variables():
         {
             "id": "instance",
             "name": "Routing Instance",
+            "description": None,
             "required": True,
+            "type": "select",
+            "min": None,
+            "max": None,
             "options": [{"name": "party_x", "value": "party_x", "description": None}],
         }
     ]

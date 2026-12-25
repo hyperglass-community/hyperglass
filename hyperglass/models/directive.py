@@ -4,6 +4,7 @@
 import re
 import shlex
 import typing as t
+import unicodedata
 from ipaddress import IPv4Network, IPv6Network, ip_address, ip_network
 
 # Third Party
@@ -68,11 +69,20 @@ class APIOption(t.TypedDict):
 
 
 class APIVariable(t.TypedDict):
-    """A variable a query can set, in the API."""
+    """A variable a query can set, in the API.
+
+    `type` is `select` for a variable with a fixed list of `options`, `int` for a whole
+    number from `min` to `max`, and `text` for a value a pattern validates. The pattern
+    itself is not exported: the server validates the value.
+    """
 
     id: str
     name: str
+    description: t.Optional[str]
     required: bool
+    type: t.Literal["select", "int", "text"]
+    min: t.Optional[int]
+    max: t.Optional[int]
     options: t.List[APIOption]
 
 
@@ -122,13 +132,119 @@ class VariableItem(HyperglassModel):
         return self
 
 
+# A whole number in its only accepted spelling: ASCII digits, no sign other than `-`, no
+# leading zeros, no `-0`. One spelling per number keeps the cache key and the command the
+# same, and a value starts with `-` only when it is negative.
+_INTEGER = re.compile(r"0|-?[1-9][0-9]{0,17}")
+
+# The longest value a pattern variable accepts, by default and at most. The pattern runs on
+# the visitor's text, and the time a pattern with nested repeats takes grows with its length.
+VARIABLE_VALUE_DEFAULT_LENGTH = 64
+VARIABLE_VALUE_MAX_LENGTH = 255
+
+# Characters that separate, redirect, substitute or quote on some device command line, such
+# as `;` and `[...]` on RouterOS or `>` on NX-OS.
+_COMMAND_SYNTAX = frozenset(";|&<>$`\\\"'()[]{}")
+
+VariableKind = t.Literal["select", "int", "text"]
+
+
 class Variable(HyperglassModel):
-    """An optional command variable with a fixed set of allowed values."""
+    """An optional command variable.
+
+    The allowed values are one of: a fixed list (`items`), a whole number in a range
+    (`type: int` with `min` and `max`), or one word that matches a regular expression
+    (`pattern`).
+    """
 
     name: t.Optional[str] = None
+    # What to type, shown in the empty field of a variable the user types.
+    description: t.Optional[str] = None
     command: str = ""
     required: bool = False
-    items: t.List[VariableItem] = Field(min_length=1)
+    items: t.List[VariableItem] = []
+    type: t.Optional[t.Literal["int"]] = None
+    min: t.Optional[int] = None
+    max: t.Optional[int] = None
+    pattern: t.Optional[str] = None
+    max_length: t.Optional[int] = Field(None, ge=1, le=VARIABLE_VALUE_MAX_LENGTH)
+
+    @model_validator(mode="before")
+    @classmethod
+    def default_integer_minimum(cls, data: t.Any) -> t.Any:
+        """Set `min` to 0 for an integer without one.
+
+        A negative number starts with `-`, which a command reads as an option, so
+        negative values are accepted only when `min` says so.
+        """
+        if isinstance(data, dict) and data.get("type") == "int" and data.get("min") is None:
+            return {**data, "min": 0}
+        return data
+
+    @model_validator(mode="after")
+    def validate_value_source(self) -> "Variable":
+        """Require exactly one of `items`, `type` and `pattern`, and coherent bounds."""
+        sources = [bool(self.items), self.type is not None, self.pattern is not None]
+        if sum(sources) != 1:
+            raise ValueError("A variable needs exactly one of 'items', 'type' or 'pattern'")
+        if self.type is None and (self.min is not None or self.max is not None):
+            raise ValueError("'min' and 'max' apply only to a variable with 'type: int'")
+        if self.pattern is None and self.max_length is not None:
+            raise ValueError("'max_length' applies only to a variable with a 'pattern'")
+        if self.type == "int" and self.max is not None and self.max < self.min:
+            raise ValueError("'max' must not be less than 'min'")
+        if self.pattern is not None:
+            try:
+                re.compile(self.pattern)
+            except re.error as error:
+                raise ValueError(f"Invalid 'pattern': {error}") from error
+        return self
+
+    @property
+    def kind(self) -> VariableKind:
+        """Return how the value is chosen: from a list, as a number, or as text."""
+        if self.type == "int":
+            return "int"
+        if self.pattern is not None:
+            return "text"
+        return "select"
+
+    def value_error(self, value: str, *, quoted: bool = False) -> t.Optional[str]:
+        """Return why `value` is not allowed, as an error template, or `None` if it is.
+
+        The template may use `{value}` and `{name}`. `quoted` says that a shell parses the
+        command, so the value is quoted in it.
+        """
+        if self.kind == "select":
+            if value not in (item.value for item in self.items):
+                return "'{value}' is not an allowed value for '{name}'"
+            return None
+        if self.kind == "int":
+            if _INTEGER.fullmatch(value) is None:
+                return "'{name}' must be a whole number"
+            number = int(value)
+            if number < self.min or (self.max is not None and number > self.max):
+                if self.max is None:
+                    return "'{name}' must be at least " + str(self.min)
+                return "'{name}' must be from " + f"{self.min} to {self.max}"
+            return None
+        # A pattern value is one word. Where no shell parses the command the value is not
+        # quoted, so whitespace would add an argument, and a line break or a character of
+        # the device's own command syntax a second command. A leading `-` would be read as
+        # an option on any platform. The pattern runs last, on a value of limited length.
+        if (
+            not value
+            or len(value) > (self.max_length or VARIABLE_VALUE_DEFAULT_LENGTH)
+            or value.startswith("-")
+            or (not quoted and not _COMMAND_SYNTAX.isdisjoint(value))
+            or any(
+                char.isspace() or unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp")
+                for char in value
+            )
+            or re.fullmatch(self.pattern, value) is None
+        ):
+            return "'{value}' is not an allowed value for '{name}'"
+        return None
 
     def render(self, value: t.Optional[str], *, quote: bool) -> str:
         """Render the command fragment for a selected value, or nothing."""
@@ -595,21 +711,22 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
                 raise ValueError(f"Invalid variable name '{name}'")
         return variables
 
-    def validate_variables(self, values: t.Dict[str, str]) -> t.Dict[str, str]:
-        """Accept only configured variables and configured values."""
+    def validate_variables(
+        self, values: t.Dict[str, str], *, quoted: bool = False
+    ) -> t.Dict[str, str]:
+        """Accept only configured variables, and only the values each one allows.
+
+        `quoted` says that a shell parses the device's commands, so values are quoted.
+        """
         for name, value in values.items():
             variable = self.variables.get(name)
             if variable is None:
                 raise InputValidationError(
                     error="Unknown variable '{name}'", target=name, name=name
                 )
-            if value not in (item.value for item in variable.items):
-                raise InputValidationError(
-                    error="'{value}' is not an allowed value for '{name}'",
-                    target=value,
-                    value=value,
-                    name=name,
-                )
+            error = variable.value_error(value, quoted=quoted)
+            if error is not None:
+                raise InputValidationError(error=error, target=value, value=value, name=name)
         for name, variable in self.variables.items():
             if variable.required and name not in values:
                 raise InputValidationError(error="'{name}' is required", target=name, name=name)
@@ -744,7 +861,11 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
             {
                 "id": name,
                 "name": variable.name or name,
+                "description": variable.description,
                 "required": variable.required,
+                "type": variable.kind,
+                "min": variable.min,
+                "max": variable.max,
                 "options": [item.export_dict() for item in variable.items],
             }
             for name, variable in self.variables.items()
