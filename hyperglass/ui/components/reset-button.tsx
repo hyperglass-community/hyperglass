@@ -20,14 +20,19 @@ export const ResetButton = (props: ResetButtonProps): JSX.Element => {
   return (
     <AnimatePresence>
       {status === 'results' && (
+        // Below `lg` the results and their tags fill the width, so a floating button would
+        // cover them (#867). There it sits in the page flow above the results, by the left
+        // edge. From `lg` they leave a side margin, and the button floats there as before.
         <AnimatedDiv
           bg={bg}
-          left={0}
           zIndex={4}
-          bottom={24}
           boxSize={12}
           color={color}
-          position="fixed"
+          flexShrink={0}
+          alignSelf="flex-start"
+          left={{ lg: 0 }}
+          bottom={{ lg: 24 }}
+          position={{ base: 'relative', lg: 'fixed' }}
           animate={{ x: 0 }}
           exit={{ x: '-100%' }}
           borderRightRadius="md"
