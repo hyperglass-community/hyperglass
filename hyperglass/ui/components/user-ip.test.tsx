@@ -140,3 +140,35 @@ describe('UserIP on a small screen', () => {
     expect(setTarget).toHaveBeenCalledWith(IPV4);
   });
 });
+
+describe('UserIP with a full-length IPv6 address', () => {
+  const LONG_IPV6 = '2001:db8:2201:1900:843c:e025:552d:5168';
+
+  beforeEach(() => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const ip = String(input).includes('family=6') ? LONG_IPV6 : IPV4;
+      return new Response(JSON.stringify({ ip }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+  });
+
+  it('lets the address wrap after each colon instead of widening the button', async () => {
+    mobile.value = true;
+    renderInForm();
+    fireEvent.click(screen.getByRole('button', { name: text.ipButton }));
+    const button = await screen.findByRole('button', { name: LONG_IPV6 });
+    // A phone's dialog is narrower than the address on one line (#868).
+    expect(button.querySelectorAll('wbr')).toHaveLength(LONG_IPV6.split(':').length - 1);
+    for (const wbr of button.querySelectorAll('wbr')) {
+      expect(wbr.previousSibling?.textContent?.endsWith(':')).toBe(true);
+    }
+    const style = window.getComputedStyle(button);
+    expect(style.whiteSpace).toBe('normal');
+    expect(style.maxWidth).toBe('100%');
+    expect(style.height).toBe('auto');
+    expect(window.getComputedStyle(button.parentElement as HTMLElement).maxWidth).toBe('100%');
+    expect(button.querySelector('svg')).not.toBeNull();
+  });
+});

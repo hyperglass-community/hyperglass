@@ -1,5 +1,5 @@
 import { Button, Stack, Text, VStack, useDisclosure } from '@chakra-ui/react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Prompt } from '~/components';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
@@ -8,6 +8,43 @@ import { useColorValue, useStrf, useWtf } from '~/hooks';
 interface UserIPProps {
   setTarget(target: string): void;
 }
+
+/**
+ * Let a long address wrap after its colons. Without a break opportunity a full IPv6
+ * address is wider than the dialog on a phone and pushes the buttons past its edges.
+ */
+function breakAtColons(address: string): React.ReactNode {
+  const parts = address.split(':');
+  return parts.map((part, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one address are fixed.
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 && (
+        <>
+          :<wbr />
+        </>
+      )}
+    </Fragment>
+  ));
+}
+
+/**
+ * Styles for an address button: it is never wider than the dialog, a long address wraps
+ * inside it instead of widening it, and its arrow keeps its size.
+ */
+const addressButtonProps = {
+  size: 'sm',
+  fontSize: 'xs',
+  fontFamily: 'mono',
+  justifyContent: 'space-between',
+  maxW: '100%',
+  h: 'auto',
+  minH: '9',
+  py: '1.5',
+  whiteSpace: 'normal',
+  textAlign: 'start',
+  overflowWrap: 'anywhere',
+} as const;
 
 export const UserIP = (props: UserIPProps): JSX.Element => {
   const { setTarget } = props;
@@ -75,40 +112,34 @@ export const UserIP = (props: UserIPProps): JSX.Element => {
               {web.text.ipSelect}
             </Text>
           )}
-          <Stack gap={2}>
+          <Stack gap={2} maxW="100%">
             {show4 && (
               <Button
-                size="sm"
-                fontSize="xs"
-                fontFamily="mono"
+                {...addressButtonProps}
                 colorPalette="primary"
                 disabled={ipv4.isError}
                 loading={ipv4.isLoading}
-                justifyContent="space-between"
                 onClick={() => {
                   ipv4?.data?.ip && setTarget(ipv4.data.ip);
                   disclosure.onClose();
                 }}
               >
-                {ipv4?.data?.ip ?? noIPv4}
+                <span>{ipv4?.data?.ip ? breakAtColons(ipv4.data.ip) : noIPv4}</span>
                 <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
               </Button>
             )}
             {show6 && (
               <Button
-                size="sm"
-                fontSize="xs"
-                fontFamily="mono"
+                {...addressButtonProps}
                 colorPalette="secondary"
                 disabled={ipv6.isError}
                 loading={ipv6.isLoading}
-                justifyContent="space-between"
                 onClick={() => {
                   ipv6?.data?.ip && setTarget(ipv6.data.ip);
                   disclosure.onClose();
                 }}
               >
-                {ipv6?.data?.ip ?? noIPv6}
+                <span>{ipv6?.data?.ip ? breakAtColons(ipv6.data.ip) : noIPv6}</span>
                 <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
               </Button>
             )}
