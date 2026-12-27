@@ -58,7 +58,7 @@ export function formatRPKIState(state: unknown, text: RPKIText): string {
 }
 
 /** Split a community into its code and its name, if the parser sent one as `"code,name"`. */
-function parseCommunity(community: string): { code: string; name: string | null } {
+export function parseCommunity(community: string): { code: string; name: string | null } {
   if (community.includes(',')) {
     const [code, name] = community.split(',', 2);
     return { code, name };

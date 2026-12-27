@@ -294,6 +294,7 @@ RESULT_TEXT_DEFAULTS = {
     "route_originator": "Originator",
     "route_peer": "Peer",
     "route_age": "Age",
+    "route_best": "Best",
     "traceroute_hop": "Hop",
     "traceroute_ip_address": "IP Address",
     "traceroute_hostname": "Hostname",

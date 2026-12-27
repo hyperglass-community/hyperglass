@@ -3,7 +3,7 @@
  * `source_as` 0 and `as_set_origin: true`; the table and the copied text show it as
  * `web.text.as_set_origin` instead of AS 0, which reads as a real ASN (#727).
  */
-import { renderHook, screen } from '@testing-library/react';
+import { renderHook, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { makeConfig, renderWithProviders } from '~/__tests__/render';
@@ -75,7 +75,8 @@ describe('origin AS of a route whose AS path ends in an AS_SET', () => {
     const { container } = renderWithProviders(<BGPTable>{output([asSetRoute])}</BGPTable>, {
       config,
     });
-    const label = screen.getByText('Ensemble AS');
+    // The phone's route cards repeat the field, so look in the table.
+    const label = within(screen.getByRole('table')).getByText('Ensemble AS');
     expect(label).toHaveAccessibleDescription('Le chemin AS finit par un AS_SET');
     // Keyboard users can reach the label to open its tooltip.
     expect(label).toHaveAttribute('tabindex', '0');
@@ -85,7 +86,7 @@ describe('origin AS of a route whose AS path ends in an AS_SET', () => {
 
   it('shows the origin AS of any other route as a number', () => {
     renderWithProviders(<BGPTable>{output([route])}</BGPTable>, { config });
-    expect(screen.getByText('64512')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('64512')).toBeInTheDocument();
     expect(screen.queryByText('Ensemble AS')).not.toBeInTheDocument();
   });
 

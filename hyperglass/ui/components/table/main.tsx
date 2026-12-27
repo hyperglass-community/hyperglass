@@ -1,9 +1,10 @@
-import { Flex, Text } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+import { useRef } from 'react';
 import { Else, If, Then } from 'react-if';
 import { usePagination, useSortBy, useTable } from 'react-table';
 import { useConfig } from '~/context';
 import { CardBody, CardFooter, CardHeader, DynamicIcon } from '~/elements';
-import { useMobile, useStrf } from '~/hooks';
+import { useMobile, usePhoneSwitch, useStrf } from '~/hooks';
 import { TableBody } from './body';
 import { TableIconButton } from './button';
 import { TableCell } from './cell';
@@ -12,7 +13,7 @@ import { PageSelect } from './page-select';
 import { TableRow } from './row';
 import { TableMain } from './table';
 
-import type { PluginHook, TableOptions } from 'react-table';
+import type { PluginHook, Row, TableOptions } from 'react-table';
 import type { CellRenderProps, TableColumn, Theme } from '~/types';
 
 interface TableProps<T extends object = Route> {
@@ -25,6 +26,12 @@ interface TableProps<T extends object = Route> {
   Cell?: React.FC<CellRenderProps<T>>;
   rowHighlightProp?: keyof T;
   rowHighlightBg?: Theme.ColorNames;
+  /**
+   * Renders the rows of the current page another way below the `md` breakpoint, where the
+   * table is hidden. The rows keep the table's sort order and share its page controls.
+   * CSS switches between the two, so the first render matches on every screen.
+   */
+  Cards?: React.FC<{ rows: Row<T>[] }>;
 }
 
 export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Element => {
@@ -33,6 +40,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
     columns,
     heading,
     Cell,
+    Cards,
     rowHighlightBg,
     striped = false,
     rowHighlightProp,
@@ -88,12 +96,51 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
     state: { pageIndex, pageSize },
   } = instance;
 
+  // With `Cards`, CSS shows the table at md and up and the cards below it, so the first
+  // render matches on every screen and nothing flashes when it hydrates. The hidden view
+  // is `display: none`, which also keeps it out of the accessibility tree, so a screen
+  // reader meets each route once. The md rules apply to screens only: print the table.
+  const hasCards = typeof Cards !== 'undefined';
+  const tableDisplay = hasCards && {
+    display: { base: 'none', md: 'block' },
+    _print: { display: 'block' },
+  };
+  // Below md the cards sit in the result panel directly, without the table's border.
+  const bodyFrame = hasCards && {
+    borderWidth: { base: 0, md: '1px' },
+    _print: { borderWidth: '1px' },
+  };
+  const footerFrame = hasCards && { px: { base: 0, md: 4 } };
+
+  // When the table gives way to the cards with focus inside it, focus would be left on a
+  // hidden element: move it to the first focusable element in the cards, the first card's
+  // toggle for the route cards. A cell's menu closes on the same change
+  // and hands focus back to its trigger in the table a moment later, so focus that enters
+  // the table soon after the change moves on as well.
+  const cardsRef = useRef<HTMLDivElement>(null);
+  usePhoneSwitch(() => {
+    const table = cardsRef.current?.parentElement?.querySelector('table');
+    if (!table) {
+      return;
+    }
+    const moveFocus = (): void => {
+      if (table.contains(document.activeElement)) {
+        cardsRef.current
+          ?.querySelector<HTMLElement>('button, a[href], select, input, [tabindex="0"]')
+          ?.focus();
+      }
+    };
+    moveFocus();
+    table.addEventListener('focusin', moveFocus);
+    setTimeout(() => table.removeEventListener('focusin', moveFocus), 1000);
+  }, hasCards);
+
   return (
-    <CardBody>
+    <CardBody {...bodyFrame}>
       {heading && <CardHeader>{heading}</CardHeader>}
       {/* No key= on the mapped rows and cells below: react-table supplies each key through
           the spread get*Props() result. */}
-      <TableMain {...getTableProps()}>
+      <TableMain {...getTableProps()} {...tableDisplay}>
         <TableHead>
           {headerGroups.map((headerGroup, i) => (
             // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getHeaderGroupProps()
@@ -167,7 +214,23 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
           })}
         </TableBody>
       </TableMain>
-      <CardFooter>
+      {hasCards && (
+        <Box
+          display={{ md: 'none' }}
+          _print={{ display: 'none' }}
+          w="100%"
+          data-testid="table-cards"
+          ref={cardsRef}
+        >
+          <Cards
+            rows={page.map(row => {
+              prepareRow(row);
+              return row;
+            })}
+          />
+        </Box>
+      )}
+      <CardFooter {...footerFrame}>
         <Flex direction="row">
           <TableIconButton
             mr={2}

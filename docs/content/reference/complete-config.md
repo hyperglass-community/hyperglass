@@ -675,6 +675,7 @@ Text of "Your shared links", the share links created in this browser, and of the
 | `web.text.route_originator` | String | `Originator` | Header of the route table's originator column, and its label in the copied text. |
 | `web.text.route_peer` | String | `Peer` | Header of the route table's peer column, and its label in the copied text. |
 | `web.text.route_age` | String | `Age` | Header of the route table's age column, and its label in the copied text. |
+| `web.text.route_best` | String | `Best` | Badge of the active route on a phone, where each route shows as a card in place of the route table. |
 | `web.text.traceroute_hop` | String | `Hop` | Header of the traceroute table's hop number column, also in the copied text. |
 | `web.text.traceroute_ip_address` | String | `IP Address` | Header of the traceroute table's IP address column, also in the copied text. |
 | `web.text.traceroute_hostname` | String | `Hostname` | Header of the traceroute table's hostname column, also in the copied text. |

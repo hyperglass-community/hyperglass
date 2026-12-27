@@ -642,6 +642,8 @@ web:
     route_originator: "Originator"
     route_peer: "Peer"
     route_age: "Age"
+    # Badge of the active route on a phone, where each route shows as a card.
+    route_best: "Best"
     # Traceroute table headers, also those of the copied text, then the text of a
     # missing value and of a probe that timed out.
     traceroute_hop: "Hop"

@@ -506,6 +506,7 @@
       "resetForm": "Reset",
       "routeAge": "Age",
       "routeAsPath": "AS Path",
+      "routeBest": "Best",
       "routeCommunities": "Communities",
       "routeExtCommunities": "Extended Communities",
       "routeLocalPreference": "Local Preference",

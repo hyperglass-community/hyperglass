@@ -3,8 +3,10 @@ import { createContext, useContext } from 'react';
 import { Table } from '~/components';
 import { useConfig } from '~/context';
 import { Cell } from './cell';
+import { RouteCards } from './route-cards';
 
 import type { FlexProps } from '@chakra-ui/react';
+import type { Row } from 'react-table';
 import type { CellRenderProps, ParsedDataField, TableColumn } from '~/types';
 
 type BGPTableProps = Swap<FlexProps, 'children', StructuredResponse>;
@@ -39,13 +41,19 @@ const BGPTableCell = (props: CellRenderProps): JSX.Element | null => {
   return data === null ? null : <Cell data={props} rawData={data} />;
 };
 
+// Below the `md` breakpoint the table shows its rows as cards, from the same response.
+const BGPTableCards = (props: { rows: Row<Route>[] }): JSX.Element | null => {
+  const data = useContext(BGPTableData);
+  return data === null ? null : <RouteCards rows={props.rows} rawData={data} />;
+};
+
 export const BGPTable = (props: BGPTableProps): JSX.Element => {
   const { children: data, ...rest } = props;
   const { parsedDataFields } = useConfig();
   const columns = makeColumns(parsedDataFields);
 
   return (
-    <Flex my={8} justify="center" maxW="100%" w="100%" {...rest}>
+    <Flex my={{ base: 2, md: 8 }} justify="center" maxW="100%" w="100%" {...rest}>
       <BGPTableData.Provider value={data}>
         <Table
           columns={columns}
@@ -54,6 +62,7 @@ export const BGPTable = (props: BGPTableProps): JSX.Element => {
           rowHighlightBg="green"
           rowHighlightProp="active"
           Cell={BGPTableCell}
+          Cards={BGPTableCards}
         />
       </BGPTableData.Provider>
     </Flex>
