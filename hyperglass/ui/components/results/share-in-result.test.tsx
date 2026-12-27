@@ -84,10 +84,13 @@ function header(): HTMLElement {
   return screen.getByRole('button', { name: /Router One/ });
 }
 
-/** The buttons next to the result's header. */
+/**
+ * The buttons next to the result's header, without the hidden space the AS path button
+ * keeps for a result with no AS path (#870).
+ */
 function actionButtons(): HTMLElement[] {
   const row = header().parentElement as HTMLElement;
-  return Array.from(row.querySelectorAll<HTMLElement>('.chakra-button'));
+  return Array.from(row.querySelectorAll<HTMLElement>('.chakra-button:not([aria-hidden])'));
 }
 
 async function renderResult(cfg: Config = config()): Promise<void> {
@@ -102,9 +105,9 @@ async function renderResult(cfg: Config = config()): Promise<void> {
   // The copy and requery buttons' icons load through `next/dynamic`.
   await waitFor(
     () =>
-      expect(header().parentElement?.querySelectorAll('.chakra-button svg').length).toBe(
-        actionButtons().length,
-      ),
+      expect(
+        header().parentElement?.querySelectorAll('.chakra-button:not([aria-hidden]) svg').length,
+      ).toBe(actionButtons().length),
     IMPORT_WAIT,
   );
 }

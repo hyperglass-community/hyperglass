@@ -155,16 +155,30 @@ function errorIconPath(): string | null | undefined {
   return container.querySelector('path')?.getAttribute('d');
 }
 
-/**
- * The optional AS path button, then the copy and requery buttons: the buttons next to the
- * accordion header, not those inside the result.
- */
-function actionButtons(): HTMLElement[] {
+/** The element that holds the accordion header and the buttons next to it. */
+function headerRow(): HTMLElement {
   const row = header().parentElement;
   if (row === null) {
     throw new Error('The result header has no parent element');
   }
-  return Array.from(row.querySelectorAll<HTMLElement>('.chakra-button'));
+  return row;
+}
+
+/**
+ * The AS path button when it is shown, then the copy and requery buttons: the buttons next
+ * to the accordion header, not those inside the result. Leaves out the hidden space the AS
+ * path button keeps for a result with no AS path (#870).
+ */
+function actionButtons(): HTMLElement[] {
+  return Array.from(headerRow().querySelectorAll<HTMLElement>('.chakra-button:not([aria-hidden])'));
+}
+
+/**
+ * Every button element next to the accordion header, hidden or not: what takes space in
+ * the header's row, in order.
+ */
+function headerRowButtons(): HTMLElement[] {
+  return Array.from(headerRow().querySelectorAll<HTMLElement>('.chakra-button'));
 }
 
 beforeEach(() => {
@@ -424,8 +438,12 @@ describe('Result', () => {
       await waitFor(() => expect(header()).toBeDisabled());
       expect(screen.getByText('Loading...')).toBeInTheDocument();
       expect(header()).toHaveAttribute('aria-expanded', 'false');
-      // Copy and requery; the AS path button only appears with structured output.
-      expect(actionButtons()).toHaveLength(2);
+      // AS path, copy and requery, all disabled until the response arrives (#870).
+      expect(actionButtons()).toEqual([
+        screen.getByRole('button', { name: 'View AS Path' }),
+        screen.getByRole('button', { name: 'Copy Output' }),
+        screen.getByRole('button', { name: 'Reload Query' }),
+      ]);
       for (const button of actionButtons()) {
         expect(button).toHaveAttribute('disabled');
       }
@@ -435,6 +453,101 @@ describe('Result', () => {
 
       expect(header()).toBeEnabled();
       expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+    });
+
+    // #870: the header's row keeps the same buttons in the same order while it loads and
+    // after the response arrives, so the chevron and the buttons don't move.
+    function deferredFetch(): (data: QueryResponse) => void {
+      let resolve: (value: Response) => void = () => undefined;
+      stubFetch(
+        vi.fn(
+          () =>
+            new Promise<Response>(r => {
+              resolve = r;
+            }),
+        ),
+      );
+      return data => resolve({ json: async () => data, statusText: 'OK' } as Response);
+    }
+
+    it('enables the AS path button in its place when structured output arrives', async () => {
+      const respond = deferredFetch();
+      renderResult();
+      await waitFor(() => expect(header()).toBeDisabled());
+
+      const loading = headerRowButtons();
+      const path = screen.getByRole('button', { name: 'View AS Path' });
+      expect(loading[0]).toBe(path);
+      expect(path).toBeDisabled();
+      await userEvent.hover(path);
+      expect(screen.queryByRole('tooltip', { name: 'View AS Path' })).not.toBeInTheDocument();
+
+      respond(response({ format: 'application/json', output: bgpOutput }));
+      await settled();
+
+      const done = headerRowButtons();
+      expect(done).toHaveLength(loading.length);
+      expect(done.map(b => b.getAttribute('aria-label'))).toEqual(
+        loading.map(b => b.getAttribute('aria-label')),
+      );
+      expect(screen.getByRole('button', { name: 'View AS Path' })).toBeEnabled();
+    });
+
+    it('keeps the AS path button space, hidden, when text output arrives', async () => {
+      const respond = deferredFetch();
+      renderResult();
+      await waitFor(() => expect(header()).toBeDisabled());
+      const loading = headerRowButtons();
+
+      respond(response());
+      await settled();
+
+      const done = headerRowButtons();
+      expect(done).toHaveLength(loading.length);
+      const [placeholder] = done;
+      expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+      expect(placeholder).toHaveStyle({ visibility: 'hidden' });
+      expect(placeholder).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'View AS Path' })).not.toBeInTheDocument();
+      expect(actionButtons()).toEqual([
+        screen.getByRole('button', { name: 'Copy Output' }),
+        screen.getByRole('button', { name: 'Reload Query' }),
+      ]);
+    });
+
+    it('keeps the AS path button space hidden while text output runs again', async () => {
+      const respond = deferredFetch();
+      renderResult();
+      await waitFor(() => expect(header()).toBeDisabled());
+      respond(response());
+      await settled();
+      const before = headerRowButtons();
+
+      const respondAgain = deferredFetch();
+      await userEvent.click(screen.getByRole('button', { name: 'Reload Query' }));
+      await waitFor(() => expect(header()).toBeDisabled());
+
+      expect(headerRowButtons()).toHaveLength(before.length);
+      expect(headerRowButtons()[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.queryByRole('button', { name: 'View AS Path' })).not.toBeInTheDocument();
+
+      respondAgain(response());
+      await waitFor(() => expect(header()).toBeEnabled());
+      expect(headerRowButtons()).toHaveLength(before.length);
+    });
+
+    it('keeps the AS path button space, hidden, when an error arrives', async () => {
+      const respond = deferredFetch();
+      renderResult();
+      await waitFor(() => expect(header()).toBeDisabled());
+      const loading = headerRowButtons();
+
+      respond(response({ level: 'error', output: 'Not allowed.' }));
+      await settled();
+
+      expect(headerRowButtons()).toHaveLength(loading.length);
+      expect(headerRowButtons()[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.queryByRole('button', { name: 'View AS Path' })).not.toBeInTheDocument();
     });
   });
 
