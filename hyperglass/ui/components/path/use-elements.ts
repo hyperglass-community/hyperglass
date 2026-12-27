@@ -18,13 +18,59 @@ type FlowElement<T> = Node<T> | Edge<T>;
 /** The `web.text` labels of nodes whose organisation isn't known. */
 export type ElementText = Pick<Config['web']['text'], 'asPathAsn' | 'asPathIxp' | 'asPathPrivate'>;
 
-const NODE_WIDTH = 128;
+/** Narrowest node, as wide as the `minW` the node had before it was sized by its label. */
+export const NODE_MIN_WIDTH = 128;
+/** Widest node. A longer name wraps onto a second line inside this width. */
+export const NODE_MAX_WIDTH = 240;
 const NODE_HEIGHT = 48;
+/** The node's horizontal padding, `px={3}` on each side. */
+const NODE_PADDING_X = 24;
+/** The name's `fontSize="lg"` and the ASN badge's `fontSize="sm"`, in pixels. */
+const NAME_FONT_SIZE = 18;
+const ASN_FONT_SIZE = 14;
+/** The ASN badge's horizontal padding. */
+const BADGE_PADDING_X = 16;
+/** Room for a web font that loads after the label was measured. */
+const MEASURE_SLACK = 8;
+
+/** Width in pixels of a node's name (`name`) or ASN badge text (`asn`). */
+export type MeasureText = (text: string, kind: 'name' | 'asn') => number;
+
+/**
+ * A generous per-character estimate, used where no canvas is available. Too high only adds
+ * space between nodes; too low only wraps a name, because the node is drawn at its layout width.
+ */
+export const estimateTextWidth: MeasureText = (text, kind) =>
+  text.length * (kind === 'name' ? NAME_FONT_SIZE : ASN_FONT_SIZE) * 0.6;
+
+/** Measure text with a canvas in the fonts the node is rendered in. */
+function canvasTextWidth(): MeasureText {
+  if (typeof document === 'undefined' || /jsdom/i.test(navigator.userAgent)) {
+    return estimateTextWidth;
+  }
+  const context = document.createElement('canvas').getContext('2d');
+  if (context === null) {
+    return estimateTextWidth;
+  }
+  const root = getComputedStyle(document.documentElement);
+  const body = getComputedStyle(document.body).fontFamily;
+  const mono = root.getPropertyValue('--chakra-fonts-mono').trim() || 'monospace';
+  return (text, kind) => {
+    context.font = kind === 'name' ? `${NAME_FONT_SIZE}px ${body}` : `${ASN_FONT_SIZE}px ${mono}`;
+    return context.measureText(text).width + MEASURE_SLACK;
+  };
+}
+
+/** The width a node is laid out and drawn at, from its label, between the minimum and the cap. */
+export function nodeWidth(name: string, asn: string, measure: MeasureText): number {
+  const content = Math.max(measure(name, 'name'), measure(asn, 'asn') + BADGE_PADDING_X);
+  return Math.min(NODE_MAX_WIDTH, Math.max(NODE_MIN_WIDTH, Math.ceil(content + NODE_PADDING_X)));
+}
 
 export function useElements(base: BasePath, data: AllStructuredResponses): FlowElement<NodeData>[] {
   const { web } = useConfig();
   return useMemo(() => {
-    return [...buildElements(base, data, web.text)];
+    return [...buildElements(base, data, web.text, canvasTextWidth())];
   }, [base, data, web.text]);
 }
 
@@ -36,6 +82,7 @@ export function* buildElements(
   base: BasePath,
   data: AllStructuredResponses,
   text: ElementText,
+  measure: MeasureText = estimateTextWidth,
 ): Generator<FlowElement<NodeData>> {
   let asPaths: string[][] = [];
   let asnOrgs: Record<string, { name?: string; country?: string }> = {};
@@ -124,8 +171,17 @@ export function* buildElements(
   });
   g.setDefaultEdgeLabel(() => ({}));
 
+  // Each node is laid out at the width it is drawn at, so nodes at one depth never overlap.
+  const widths = new Map<string, number>();
+  const addNode = (id: string, asn: string, name: string) => {
+    const width = nodeWidth(name, asn, measure);
+    widths.set(id, width);
+    g.setNode(id, { width, height: NODE_HEIGHT });
+  };
+
   // Set the origin (i.e., the hyperglass user) at the base.
-  g.setNode(base.asn, { width: NODE_WIDTH, height: NODE_HEIGHT });
+  const baseName = asnOrgs[base.asn]?.name || base.name;
+  addNode(base.asn, base.asn, baseName);
 
   // One node per ASN, shared by every path that crosses it. IXPs carry no ASN, so
   // each distinct IXP name gets its own node.
@@ -150,7 +206,7 @@ export function* buildElements(
       }
       if (!nodes.has(node)) {
         nodes.set(node, { asn, name });
-        g.setNode(node, { width: NODE_WIDTH, height: NODE_HEIGHT });
+        addNode(node, asn, name);
       }
       const id = `e${previous}-${node}`;
       if (previous !== node && !edges.has(id)) {
@@ -171,17 +227,20 @@ export function* buildElements(
   }
 
   for (const [id, { asn, name }] of [
-    [base.asn, { asn: base.asn, name: asnOrgs[base.asn]?.name || base.name }] as const,
+    [base.asn, { asn: base.asn, name: baseName }] as const,
     ...nodes,
   ]) {
     const position = g.node(id);
+    const width = widths.get(id) ?? NODE_MIN_WIDTH;
     yield {
       id,
       type: 'ASNode',
-      position: { x: position.x - NODE_WIDTH / 2, y: position.y - NODE_HEIGHT / 2 },
+      position: { x: position.x - width / 2, y: position.y - NODE_HEIGHT / 2 },
       data: {
         asn: `${asn}`,
         name,
+        width,
+        wraps: measure(name, 'name') + NODE_PADDING_X > width,
         hasChildren: hasChildren.has(id),
         hasParents: id !== base.asn,
       },

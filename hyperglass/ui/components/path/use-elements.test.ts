@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 import { testConfig } from '~/__tests__/render';
-import { buildElements } from './use-elements';
+import { NODE_MAX_WIDTH, NODE_MIN_WIDTH, buildElements, nodeWidth } from './use-elements';
+
+import type { Node } from 'reactflow';
+import type { NodeData } from './chart';
 
 const text = testConfig.web.text;
 
@@ -90,4 +93,61 @@ test('buildElements - uses the first known ASN at each TTL before collapsing rep
   const edges = elements.filter(element => 'source' in element).map(element => element.id);
 
   expect(edges.sort()).toEqual(['e174-13335', 'e65000-174']);
+});
+
+const layout = (data: AllStructuredResponses) =>
+  [...buildElements({ asn: '65000', name: 'Lab' }, data, text)].filter(
+    (element): element is Node<NodeData> => 'position' in element,
+  );
+
+test('buildElements - spaces long-named nodes at one depth by their width (#869)', () => {
+  const data = {
+    routes: [
+      route([65000, 64501, 64510]),
+      route([65000, 64502, 64510]),
+      route([65000, 64503, 64510]),
+    ],
+    asn_organizations: {
+      '64501': { name: 'Example Telecommunications Holdings Pty Ltd' },
+      '64502': { name: 'Example Anycast Access' },
+      '64503': { name: 'Example Global Backbone (Anycast)' },
+      '64510': { name: 'Example Content Delivery Network' },
+    },
+  } as unknown as StructuredResponse;
+  const nodes = layout(data);
+
+  for (const node of nodes) {
+    expect(node.data.width).toBeGreaterThanOrEqual(NODE_MIN_WIDTH);
+    expect(node.data.width).toBeLessThanOrEqual(NODE_MAX_WIDTH);
+  }
+  const depth = nodes.filter(node => ['64501', '64502', '64503'].includes(node.id));
+  expect(new Set(depth.map(node => node.position.y)).size).toBe(1);
+  depth.sort((a, b) => a.position.x - b.position.x);
+  for (const [idx, node] of depth.slice(1).entries()) {
+    const left = depth[idx];
+    expect(node.position.x).toBeGreaterThanOrEqual(left.position.x + left.data.width);
+  }
+  expect(depth.find(node => node.id === '64501')?.data.width).toBe(NODE_MAX_WIDTH);
+  expect(depth.find(node => node.id === '64501')?.data.wraps).toBe(true);
+});
+
+test('buildElements - keeps short-named nodes at the minimum width', () => {
+  const data = {
+    routes: [route([65000, 174, 13335]), route([65000, 3356, 13335])],
+    asn_organizations: {},
+  } as unknown as StructuredResponse;
+
+  for (const node of layout(data)) {
+    expect(node.data.width).toBe(NODE_MIN_WIDTH);
+    expect(node.data.wraps).toBe(false);
+  }
+});
+
+test('nodeWidth - sizes a node by its measured label between the minimum and the cap', () => {
+  const measure = (value: string) => value.length * 10;
+
+  expect(nodeWidth('AS1', '1', measure)).toBe(NODE_MIN_WIDTH);
+  expect(nodeWidth('A'.repeat(15), '1', measure)).toBe(174);
+  expect(nodeWidth('A'.repeat(40), '1', measure)).toBe(NODE_MAX_WIDTH);
+  expect(nodeWidth('AS1', '4200000000123', measure)).toBe(170);
 });

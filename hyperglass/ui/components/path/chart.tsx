@@ -1,5 +1,5 @@
-import { Badge, Box, Flex, VStack } from '@chakra-ui/react';
-import { useMemo } from 'react';
+import { Badge, Box, Text, VStack } from '@chakra-ui/react';
+import { useMemo, useState } from 'react';
 import ReactFlow, {
   Background,
   ReactFlowProvider,
@@ -9,6 +9,7 @@ import ReactFlow, {
   isEdge,
 } from 'reactflow';
 import { useConfig } from '~/context';
+import { Tooltip } from '~/elements';
 import { useColorToken, useColorValue } from '~/hooks';
 import { Controls } from './controls';
 import { useElements } from './use-elements';
@@ -26,6 +27,10 @@ interface NodeProps<D extends unknown> extends Omit<ReactFlowNodeProps, 'data'> 
 export interface NodeData {
   asn: string;
   name: string;
+  /** The width the node was laid out at, in pixels. The node is drawn at exactly this width. */
+  width: number;
+  /** The name is wider than the node and wraps, so the full name is also offered in a tooltip. */
+  wraps: boolean;
   hasChildren: boolean;
   hasParents?: boolean;
 }
@@ -52,6 +57,7 @@ export const Chart = (props: ChartProps): JSX.Element => {
           edgesUpdatable={false}
           nodesDraggable={false}
           nodesConnectable={false}
+          minZoom={0.1}
           onInit={inst => setTimeout(() => inst.fitView(), 0)}
           proOptions={{ hideAttribution: true }}
         >
@@ -65,7 +71,8 @@ export const Chart = (props: ChartProps): JSX.Element => {
 
 const ASNode = (props: NodeProps<NodeData>): JSX.Element => {
   const { data } = props;
-  const { asn, name, hasChildren, hasParents } = data;
+  const { asn, name, width, wraps, hasChildren, hasParents } = data;
+  const [open, setOpen] = useState(false);
 
   const color = useColorValue('black', 'white');
   const bg = useColorValue('white', 'whiteAlpha.200');
@@ -73,9 +80,29 @@ const ASNode = (props: NodeProps<NodeData>): JSX.Element => {
   return (
     <>
       {hasChildren && <Handle type="source" position={Position.Top} />}
-      <Box py={2} px={3} bg={bg} minW={32} minH={8} color={color} boxShadow="md" borderRadius="md">
+      <Box
+        py={2}
+        px={3}
+        bg={bg}
+        w={`${width}px`}
+        minH={8}
+        color={color}
+        boxShadow="md"
+        borderRadius="md"
+        onClick={wraps ? () => setOpen(!open) : undefined}
+      >
         <VStack gap={2}>
-          <Flex fontSize="lg">{name}</Flex>
+          <Tooltip
+            showArrow
+            content={name}
+            disabled={!wraps}
+            open={open}
+            onOpenChange={details => setOpen(details.open)}
+          >
+            <Text fontSize="lg" textAlign="center" lineClamp={2} wordBreak="break-word" maxW="100%">
+              {name}
+            </Text>
+          </Tooltip>
           <Badge fontFamily="mono" fontWeight="normal" fontSize="sm" colorPalette="primary">
             {asn}
           </Badge>
