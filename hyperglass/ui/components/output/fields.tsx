@@ -1,4 +1,4 @@
-import { Box, Flex, Link, Menu, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Flex, Link, Menu, Portal, Text, VisuallyHidden } from '@chakra-ui/react';
 import { forwardRef, useId } from 'react';
 import { Else, If, Then } from 'react-if';
 import { useConfig } from '~/context';
@@ -350,27 +350,37 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
           <Menu.Trigger>
             <DynamicIcon icon={{ cg: 'CgMoreO' }} />
           </Menu.Trigger>
-          <Menu.Positioner>
-            <Menu.Content
-              p={3}
-              bg={bg}
-              minW={32}
-              width="unset"
-              color={color}
-              boxShadow="2xl"
-              textAlign="left"
-              fontFamily="mono"
-              fontWeight="normal"
-              whiteSpace="pre-wrap"
-            >
-              {/* A community is listed once, so each key is unique even if a route repeats one (#654). */}
-              {[...new Set(communities)].map(community => (
-                <Text key={community} as="div">
-                  {formatCommunity(community)}
-                </Text>
-              ))}
-            </Menu.Content>
-          </Menu.Positioner>
+          {/*
+           * The trigger sits in the result table, which scrolls and clips its content, so the
+           * list is portalled to the body to escape that clip (#866). It is no wider than the
+           * viewport less the 8px overflow padding on each side, so long lines wrap, and the
+           * menu's own maximum height makes a long list scroll inside the viewport.
+           */}
+          <Portal>
+            <Menu.Positioner>
+              <Menu.Content
+                p={3}
+                bg={bg}
+                minW={32}
+                width="unset"
+                maxW="calc(100vw - 1rem)"
+                color={color}
+                boxShadow="2xl"
+                textAlign="left"
+                fontFamily="mono"
+                fontWeight="normal"
+                whiteSpace="pre-wrap"
+                overflowWrap="anywhere"
+              >
+                {/* A community is listed once, so each key is unique even if a route repeats one (#654). */}
+                {[...new Set(communities)].map(community => (
+                  <Text key={community} as="div">
+                    {formatCommunity(community)}
+                  </Text>
+                ))}
+              </Menu.Content>
+            </Menu.Positioner>
+          </Portal>
         </Menu.Root>
       </Else>
     </If>

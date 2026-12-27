@@ -105,6 +105,21 @@ describe('Communities', () => {
       error.mockRestore();
     }
   });
+
+  it('opens the list outside a clipping table, no wider than the viewport (#866)', async () => {
+    renderWithProviders(
+      <div data-testid="scroll-box" style={{ overflowX: 'auto', position: 'relative' }}>
+        <Communities communities={['64496:1005:0', '64496:7000:0']} />
+      </div>,
+    );
+    await userEvent.click(screen.getByRole('button'));
+
+    const menu = await screen.findByRole('menu');
+    expect(screen.getByTestId('scroll-box')).not.toContainElement(menu);
+    // 1rem is 16px: the 8px overflow padding on each side.
+    expect(getComputedStyle(menu).maxWidth).toBe(`${window.innerWidth - 16}px`);
+    expect(getComputedStyle(menu).overflowWrap).toBe('anywhere');
+  });
 });
 
 describe('MonoField', () => {
