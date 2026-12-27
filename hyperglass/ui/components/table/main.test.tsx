@@ -54,6 +54,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Table scroll box', () => {
+  // #865: absolutely positioned cell content escaped the scroll box because the table was
+  // not its containing block, so on a phone the whole page scrolled sideways.
+  it('scrolls inside the table and contains its positioned content', async () => {
+    await renderTable();
+
+    const table = screen.getByRole('table');
+    expect(table).toHaveStyle({ display: 'block', overflowX: 'auto', position: 'relative' });
+  });
+});
+
 describe('Table pagination', () => {
   // #541: all four buttons were named "Table Icon Button".
   it('names each page button from web.text', async () => {

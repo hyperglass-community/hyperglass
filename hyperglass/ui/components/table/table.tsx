@@ -11,6 +11,10 @@ export const TableMain = (props: BoxProps): JSX.Element => {
     <chakra.table
       display="block"
       overflowX="auto"
+      // The table must be the containing block of its absolutely positioned descendants,
+      // such as the visually hidden tooltip text in the cells. Without it they escape the
+      // scroll box, and on a phone the page grows sideways to the table's full width (#865).
+      position="relative"
       borderRadius="md"
       boxSizing="border-box"
       css={{
