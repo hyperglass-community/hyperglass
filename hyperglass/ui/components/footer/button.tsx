@@ -64,7 +64,10 @@ export const FooterButton = (props: FooterButtonProps): JSX.Element => {
           overflowY="auto"
           whiteSpace="normal"
           mx={{ base: 1, lg: 2 }}
-          maxW={{ base: '100%', lg: '50vw' }}
+          // The positioner is as wide as its content, so a percentage does not limit it. On a
+          // phone, cap the menu at the viewport less the positioner's 8px shift padding and
+          // this margin, on each side.
+          maxW={{ base: 'calc(100vw - 1.5rem)', lg: '50vw' }}
           {...rest}
         >
           <Markdown content={fmtContent} />

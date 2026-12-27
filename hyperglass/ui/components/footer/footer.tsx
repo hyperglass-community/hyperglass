@@ -58,9 +58,13 @@ export const Footer = (): JSX.Element => {
       bg={footerBg}
       whiteSpace="nowrap"
       color={footerColor}
-      gap={{ base: 8, lg: 6 }}
-      display={{ base: 'inline-block', lg: 'flex' }}
-      overflowY={{ base: 'auto', lg: 'unset' }}
+      // On a phone the items wrap onto more rows, so that each one stays on the screen
+      // however many are configured. From `lg` up they share one row, with the spacer
+      // pushing the right side's items to the right.
+      display="flex"
+      flexWrap={{ base: 'wrap', lg: 'nowrap' }}
+      columnGap={{ base: 2, lg: 6 }}
+      rowGap={{ base: 1, lg: 6 }}
       justifyContent={{ base: 'center', lg: 'space-between' }}
     >
       {left.map(item => (

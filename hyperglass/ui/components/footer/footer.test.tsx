@@ -99,6 +99,20 @@ function prerender(): HTMLElement {
   return container;
 }
 
+/** The declarations for `element`'s own class, at the base breakpoint and from `lg` up. */
+function rules(element: Element | null | undefined): { base: string; lg: string } {
+  const css = Array.from(document.querySelectorAll('style'))
+    .map(style => style.textContent ?? '')
+    .join('\n');
+  const name = element?.getAttribute('class')?.split(' ').pop() ?? 'missing';
+  const blocks = (prefix: string) =>
+    Array.from(css.matchAll(new RegExp(`${prefix}\\.${name}\\{([^}]*)\\}`, 'g')), m => m[1]);
+  // A rule directly inside a media query follows its `(…){`; any other is unconditional.
+  const base = blocks('(?<!\\)\\{)').join(';');
+  const lg = blocks('@media screen and \\(min-width: 62rem\\)\\{').join(';');
+  return { base, lg };
+}
+
 // Load the footer's icon families first, so that an icon that would only appear after
 // hydration appears within the test, whichever test runs first.
 beforeAll(async () => {
@@ -150,19 +164,6 @@ describe('Footer', () => {
   it('switches between the mobile and desktop layouts with CSS media queries', () => {
     const { container } = render(tree());
     const footer = container.querySelector('footer');
-    const css = Array.from(document.querySelectorAll('style'))
-      .map(style => style.textContent ?? '')
-      .join('\n');
-    /** The declarations for `element`'s own class, at the base breakpoint and from `lg` up. */
-    const rules = (element: Element | null | undefined) => {
-      const name = element?.getAttribute('class')?.split(' ').pop() ?? 'missing';
-      const blocks = (prefix: string) =>
-        Array.from(css.matchAll(new RegExp(`${prefix}\\.${name}\\{([^}]*)\\}`, 'g')), m => m[1]);
-      // A rule directly inside a media query follows its `(…){`; any other is unconditional.
-      const base = blocks('(?<!\\)\\{)').join(';');
-      const lg = blocks('@media screen and \\(min-width: 62rem\\)\\{').join(';');
-      return { base, lg };
-    };
 
     // The spacer that pushes the right side's items to the right shows from `lg` up.
     const spacer = rules(footer?.querySelector(':scope > div'));
@@ -173,5 +174,42 @@ describe('Footer', () => {
     const button = rules(footer?.querySelector('button'));
     expect(button.base).toMatch(/font-size:var\(--chakra-font-sizes-xs\)/);
     expect(button.lg).toMatch(/font-size:var\(--chakra-font-sizes-sm\)/);
+  });
+
+  // Issue #871: on a phone, a footer with many items ran off the right edge on one row.
+  it('wraps its items onto more rows below `lg`, and keeps one row from `lg` up', () => {
+    const { container } = render(tree());
+    const footer = rules(container.querySelector('footer'));
+    expect(footer.base).toMatch(/display:flex/);
+    expect(footer.base).toMatch(/flex-wrap:wrap/);
+    expect(footer.base).not.toMatch(/display:inline-block/);
+    expect(footer.base).not.toMatch(/overflow/);
+    expect(footer.lg).toMatch(/flex-wrap:nowrap/);
+    expect(footer.lg).toMatch(/justify-content:space-between/);
+    // Each item stays on one line, so a row breaks between items, never inside one.
+    expect(footer.base).toMatch(/white-space:nowrap/);
+  });
+
+  it('caps an open menu at the viewport width on a phone', async () => {
+    const menus = makeConfig({
+      web: { menus: [{ title: 'Terms', content: 'Terms text', side: 'right', order: 0 }] },
+    });
+    const { container } = render(
+      <HyperglassContext.Provider value={menus}>
+        <ChakraProvider value={makeSystem(menus.web.theme)}>
+          <Footer />
+        </ChakraProvider>
+      </HyperglassContext.Provider>,
+    );
+    const trigger = container.querySelector<HTMLButtonElement>('footer button[aria-label="Terms"]');
+    expect(trigger).not.toBeNull();
+    await act(async () => {
+      trigger?.click();
+    });
+    const content = document.querySelector('[data-scope="menu"][data-part="content"]');
+    expect(content).not.toBeNull();
+    const menu = rules(content);
+    expect(menu.base).toMatch(/max-width:calc\(100vw - 1\.5rem\)/);
+    expect(menu.lg).toMatch(/max-width:50vw/);
   });
 });
