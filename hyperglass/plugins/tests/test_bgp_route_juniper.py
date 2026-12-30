@@ -458,3 +458,81 @@ def test_juniper_confederation_only_path_is_local(sample_path):
 
     assert route.as_path == []
     assert route.source_as == 65006
+
+
+@pytest.mark.parametrize(
+    ("sample_path", "selected", "unselected"),
+    [
+        (ROUTE4, "10.250.6.0", "192.0.2.254"),
+        (ROUTE6, "fd00:250:6::", "2001:db8::254"),
+    ],
+    ids=["ipv4", "ipv6"],
+)
+def test_juniper_bgp_route_prefers_selected_next_hop(sample_path, selected, unselected):
+    """A next hop before the selected one does not win (#839)."""
+    original = sample_path.read_text()
+    sample = original.replace(
+        "<rt-entry>",
+        f"<rt-entry><nh><to>{unselected}</to></nh>",
+        1,
+    )
+    assert sample != original
+
+    baseline = _parse(original)
+    result = _parse(sample)
+
+    assert baseline.routes[0].next_hop == selected
+    assert result.routes[0].next_hop == selected
+    assert result.model_dump() == baseline.model_dump()
+
+
+@pytest.mark.parametrize(
+    ("sample_path", "unselected"),
+    [
+        (ROUTE4, "192.0.2.254"),
+        (ROUTE6, "2001:db8::254"),
+    ],
+    ids=["ipv4", "ipv6"],
+)
+def test_juniper_bgp_route_falls_back_to_first_next_hop_without_selected(sample_path, unselected):
+    """With no selected next hop, the first usable one is kept (#839)."""
+    original = sample_path.read_text()
+    sample = original.replace("<selected-next-hop/>", "", 1).replace(
+        "<rt-entry>",
+        f"<rt-entry><nh><to>{unselected}</to></nh>",
+        1,
+    )
+    assert sample != original
+
+    baseline = _parse(original)
+    route = _parse(sample).routes[0]
+
+    assert route.next_hop == unselected
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )
+
+
+@pytest.mark.parametrize(
+    ("sample_path", "fallback"),
+    [
+        (ROUTE4, "192.0.2.254"),
+        (ROUTE6, "2001:db8::254"),
+    ],
+    ids=["ipv4", "ipv6"],
+)
+def test_juniper_bgp_route_selected_next_hop_without_to_falls_back(sample_path, fallback):
+    """A selected next hop with no address falls back to the first usable hop (#839)."""
+    original = sample_path.read_text()
+    replacement = f"<nh><selected-next-hop/></nh><nh><to>{fallback}</to></nh>"
+    sample, count = re.subn(r"<nh[^>]*>.*?</nh>", replacement, original, count=1, flags=re.DOTALL)
+    assert count == 1
+    assert sample != original
+
+    baseline = _parse(original)
+    route = _parse(sample).routes[0]
+
+    assert route.next_hop == fallback
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )

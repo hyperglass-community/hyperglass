@@ -252,3 +252,97 @@ def test_frr_confederation_only_path_is_local(family, path):
 
     assert route.as_path == []
     assert route.source_as == 64512
+
+
+def _frr_fixture_with_nexthops(fixture: str, nexthops: list) -> str:
+    sample = json.loads((FIXTURES / fixture).read_text())
+    route = next(iter(sample["routes"].values()))
+    route[0]["nexthops"] = nexthops
+    return json.dumps(sample)
+
+
+NEXTHOP_CASES = pytest.mark.parametrize(
+    ("fixture", "first", "second", "afi"),
+    [
+        ("frr_vrf_aspath4.json", "192.0.2.2", "192.0.2.254", "ipv4"),
+        ("frr_vrf_aspath6.json", "2001:db8::2", "2001:db8::254", "ipv6"),
+    ],
+    ids=["ipv4", "ipv6"],
+)
+
+
+@NEXTHOP_CASES
+def test_frr_route_prefers_used_next_hop(fixture, first, second, afi):
+    """A later nexthop marked used is returned instead of the first one (#839)."""
+    baseline = _process_vrf([(FIXTURES / fixture).read_text()])
+    sample = _frr_fixture_with_nexthops(
+        fixture,
+        [
+            {"ip": first, "afi": afi, "metric": 0, "accessible": True, "used": False},
+            {"ip": second, "afi": afi, "metric": 0, "accessible": True, "used": True},
+        ],
+    )
+
+    result = _process_vrf([sample])
+
+    assert result.count == baseline.count
+    assert result.vrf == baseline.vrf
+    route = result.routes[0]
+    assert route.next_hop == second
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )
+
+
+@NEXTHOP_CASES
+def test_frr_route_falls_back_to_first_next_hop_without_used(fixture, first, second, afi):
+    """With no nexthop marked used, the first one remains the next hop (#839)."""
+    baseline = _process_vrf([(FIXTURES / fixture).read_text()])
+    sample = _frr_fixture_with_nexthops(
+        fixture,
+        [
+            {"ip": first, "afi": afi, "metric": 0, "accessible": True, "used": False},
+            {"ip": second, "afi": afi, "metric": 0, "accessible": True, "used": False},
+        ],
+    )
+
+    route = _process_vrf([sample]).routes[0]
+
+    assert route.next_hop == first
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )
+
+
+def test_frr_route_ignores_used_ipv6_link_local_next_hop():
+    """FRR marks the link-local hop used; the global next hop is returned (#839)."""
+    fixture = "frr_vrf_aspath6.json"
+    baseline = _process_vrf([(FIXTURES / fixture).read_text()])
+    sample = _frr_fixture_with_nexthops(
+        fixture,
+        [
+            {
+                "ip": "2001:db8::2",
+                "afi": "ipv6",
+                "metric": 0,
+                "accessible": True,
+                "scope": "global",
+                "used": False,
+            },
+            {
+                "ip": "fe80::2",
+                "afi": "ipv6",
+                "metric": 0,
+                "accessible": True,
+                "scope": "link-local",
+                "used": True,
+            },
+        ],
+    )
+
+    route = _process_vrf([sample]).routes[0]
+
+    assert route.next_hop == "2001:db8::2"
+    assert route.model_dump(exclude={"next_hop"}) == baseline.routes[0].model_dump(
+        exclude={"next_hop"}
+    )
