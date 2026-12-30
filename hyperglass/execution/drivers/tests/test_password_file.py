@@ -12,6 +12,7 @@ from netmiko.cisco.cisco_ios import CiscoIosSSH
 # Project
 from hyperglass.exceptions.public import AuthError
 from hyperglass.execution.drivers import ssh, ssh_netmiko
+from hyperglass.models.config.proxy import Proxy
 from hyperglass.models.config.credential import Credential
 from hyperglass.execution.drivers._legacy_ssh import legacy_session_class
 
@@ -47,12 +48,13 @@ def test_auth_args_read_the_key_passphrase_from_the_file(tmp_path):
 
 def test_missing_password_file_is_an_auth_error_without_the_path(tmp_path):
     path = _password_file(tmp_path)
-    credential = Credential(username="lg", password_file=path)
+    credential = Credential(username="device-user", password_file=path)
     path.unlink()
     with pytest.raises(AuthError) as exc:
         ssh_netmiko.auth_args(_device(credential), False)
-    assert str(path) not in str(exc.value)
-    assert "file-password" not in str(exc.value)
+    response = repr(exc.value.dict())
+    for private in (str(path), "file-password", "device-user"):
+        assert private not in response
 
 
 def _login(listener, device):
@@ -138,10 +140,20 @@ def test_proxy_tunnel_missing_password_file_is_an_auth_error(monkeypatch, tmp_pa
     monkeypatch.setattr(ssh, "open_tunnel", open_tunnel)
     monkeypatch.setattr(ssh, "use_state", lambda _: PARAMS)
     path = _password_file(tmp_path)
+    # A real `Proxy`, as its text holds its settings, credential included.
+    proxy = Proxy(
+        address="192.0.2.1",
+        platform="linux_ssh",
+        credential={"username": "jump-user", "password_file": path},
+    )
     conn = object.__new__(ssh.SSHConnection)
-    conn.device = _device(None, _proxy(Credential(username="lg", password_file=path)))
+    conn.device = _device(None, proxy)
     path.unlink()
     with pytest.raises(AuthError) as exc, conn.setup_proxy()():
-        pass
-    assert str(path) not in str(exc.value)
+        pytest.fail("The tunnel opened")
+    # `dict` is what the API returns, `keywords` included.
+    response = repr(exc.value.dict())
+    for private in (str(path), "jump-user", "192.0.2.1"):
+        assert private not in response
+    assert sorted(exc.value.keywords) == ["The device password could not be read", "iosv"]
     open_tunnel.assert_not_called()
