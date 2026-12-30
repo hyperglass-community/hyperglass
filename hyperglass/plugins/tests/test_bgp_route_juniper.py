@@ -367,3 +367,94 @@ def test_juniper_live_as_set(fixture, prefix):
     # The path ends in an AS_SET, so it has no single origin AS (#701).
     assert route.as_set_origin is True
     assert route.source_as == 0
+
+
+LOCAL_PATH = "<attr-value>65000 64999 13335 I</attr-value>"
+LOCAL_AS = "<local-as>65006</local-as>"
+
+
+def _local_route(sample_path: Path, local_as: t.Optional[str] = "65006", aggregator: int = 0):
+    """Parse the first route of a fixture with an empty AS path (#840).
+
+    `local_as` replaces the route's `<local-as>`; `None` removes the element.
+    `aggregator` adds an AGGREGATOR attribute with that ASN.
+    """
+    sample = sample_path.read_text()
+    assert sample.count(LOCAL_PATH) == 1
+    sample = sample.replace(LOCAL_PATH, "<attr-value>I</attr-value>")
+    element = "" if local_as is None else f"<local-as>{local_as}</local-as>"
+    sample = sample.replace(LOCAL_AS, element, 1)
+    if aggregator:
+        block = (
+            "</attr-as-path-effective><attr-aggregator><attr-value>"
+            f"<aggr-as-number>{aggregator}</aggr-as-number>"
+            "<aggr-router-id>10.0.0.9</aggr-router-id>"
+            "</attr-value></attr-aggregator>"
+        )
+        sample = sample.replace("</attr-as-path-effective>", block, 1)
+    return _parse(sample).routes[0]
+
+
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_empty_path_origin_is_local_as(sample_path):
+    """A route with an empty AS path takes the origin from `<local-as>` (#840)."""
+    route = _local_route(sample_path)
+
+    assert route.as_path == []
+    assert route.source_as == 65006 != int(use_state("params").primary_asn)
+
+
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_empty_path_local_asdot(sample_path):
+    route = _local_route(sample_path, local_as="1.10")
+
+    assert route.source_as == 65546
+
+
+@pytest.mark.parametrize("local_as", [None, "", "bogus", "4294967296", "65006 Private"])
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_empty_path_without_valid_local_as(sample_path, local_as):
+    """A missing or unreadable `<local-as>` falls back to `primary_asn` and keeps the route."""
+    route = _local_route(sample_path, local_as=local_as)
+
+    assert route.as_path == []
+    assert route.source_as == int(use_state("params").primary_asn)
+
+
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_empty_path_aggregator_wins_over_local_as(sample_path):
+    """An AGGREGATOR on an empty-path route still names the origin, as before #840."""
+    route = _local_route(sample_path, aggregator=64700)
+
+    assert route.source_as == 64700
+    assert route.source_rid == "10.0.0.9"
+
+
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_nonempty_path_ignores_local_as(sample_path):
+    """The last ASN of a nonempty path stays the origin, whatever the local AS."""
+    route = _parse(sample_path.read_text()).routes[0]
+
+    assert route.as_path == [65000, 64999, 13335]
+    assert route.source_as == 13335
+
+
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_trailing_as_set_ignores_local_as(sample_path):
+    sample = sample_path.read_text().replace("65000 64999 13335 I", "65000 {13335 64512} I")
+
+    route = _parse(sample).routes[0]
+
+    assert route.as_set_origin is True
+    assert route.source_as == 0
+
+
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_confederation_only_path_is_local(sample_path):
+    """A path of only confederation segments is empty, so its origin is the local AS."""
+    sample = sample_path.read_text().replace(LOCAL_PATH, "<attr-value>(65527) I</attr-value>")
+
+    route = _parse(sample).routes[0]
+
+    assert route.as_path == []
+    assert route.source_as == 65006

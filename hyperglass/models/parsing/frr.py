@@ -149,12 +149,17 @@ class FRRBGPTable(_FRRBase):
     prefix: str
     paths: t.List[FRRPath] = []
 
-    def bgp_table(self) -> BGPRouteTable:
+    def bgp_table(self, local_as: int = 0) -> BGPRouteTable:
         """Convert the FRR-specific fields to standard parsed data model."""
-        return frr_bgp_table([self])
+        return frr_bgp_table([self], local_as=local_as)
 
-    def routes(self) -> t.List[t.Dict[str, t.Any]]:
-        """Convert each FRR path to standard route fields."""
+    def routes(self, local_as: int = 0) -> t.List[t.Dict[str, t.Any]]:
+        """Convert each FRR path to standard route fields.
+
+        `local_as` is the router's AS from the reply's `localAS`, or 0 when the
+        reply has none. It is the origin of a path with no AS path and no
+        aggregator; without it, `primary_asn` is used (#840).
+        """
         routes = []
         for route in self.paths:
             now = datetime.now(UTC).timestamp()
@@ -172,8 +177,8 @@ class FRRBGPTable(_FRRBase):
                     "communities": route.community,
                     "ext_communities": route.ext_community,
                     "next_hop": route.nexthops[0].ip,
-                    # Aggregator AS: used as the origin only when the AS path is empty.
-                    "source_as": route.aggregator_as,
+                    # Used as the origin only when the AS path is empty.
+                    "source_as": route.aggregator_as or local_as,
                     "source_rid": route.aggregator_id,
                     "peer_rid": route.peer.peer_id,
                     # TODO: somehow, get the actual RPKI state
@@ -184,10 +189,19 @@ class FRRBGPTable(_FRRBase):
         return routes
 
 
-def frr_bgp_table(tables: t.Sequence[FRRBGPTable], vrf: str = "default") -> BGPRouteTable:
+def parse_local_as(value: t.Any) -> int:
+    """Return the ASN in FRR's `localAS`, or 0 when it is missing or unreadable."""
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        return 0
+    return parse_asn(value) or 0
+
+
+def frr_bgp_table(
+    tables: t.Sequence[FRRBGPTable], vrf: str = "default", local_as: int = 0
+) -> BGPRouteTable:
     """Combine FRR prefixes into one standard BGP table."""
 
-    routes = [route for table in tables for route in table.routes()]
+    routes = [route for table in tables for route in table.routes(local_as)]
 
     serialized = BGPRouteTable(
         vrf=vrf,

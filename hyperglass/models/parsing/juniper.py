@@ -77,6 +77,8 @@ class JuniperRouteTableEntry(JuniperBase):
     peer_as: t.Optional[int] = None
     source_as: int
     source_rid: str
+    # The router's AS for this route (`<local-as>`): the origin of an empty path.
+    local_as: t.Optional[int] = None
     communities: t.List[str] = None
 
     @model_validator(mode="before")
@@ -169,6 +171,13 @@ class JuniperRouteTableEntry(JuniperBase):
             raise ValueError(f"Invalid ASN: {value}")
         return asn
 
+    @field_validator("local_as", mode="before")
+    def validate_local_as(cls, value):
+        """Keep a readable local ASN; a missing or unreadable one is unknown, not an error."""
+        if isinstance(value, bool) or not isinstance(value, (int, str)):
+            return None
+        return parse_asn(value) or None
+
     @field_validator("communities", mode="before")
     def validate_communities(cls, value):
         """Flatten the community list; `parse_communities` drops Junos' `large:` prefix.
@@ -241,7 +250,9 @@ class JuniperBGPTable(JuniperBase):
                         "communities": communities,
                         "ext_communities": ext_communities,
                         "next_hop": route.next_hop,
-                        "source_as": route.source_as,
+                        # An empty path is local: the aggregator AS, then the
+                        # router's local AS, then `primary_asn` (#840).
+                        "source_as": route.source_as or route.local_as or 0,
                         "source_rid": route.source_rid,
                         "peer_rid": route.peer_rid,
                         "rpki_state": route.validation_state,

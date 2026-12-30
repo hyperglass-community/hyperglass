@@ -1,8 +1,8 @@
 """Validate RPKI state via Cloudflare GraphQL API."""
 
 # Standard Library
-import pickle
 import typing as t
+from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
 
 # Third Party
@@ -48,7 +48,10 @@ def _cache_item(
     """Build the cache item for a prefix/origin pair and validator."""
     # A provider switch must not reuse a different validator's result.
     provider = backend if backend != "routinator" else f"{backend}:{rpki_server_url.rstrip('/')}"
-    return f"{provider}:{prefix!s}@{asn!s}"
+    # RedisManager.key deduplicates dot-separated components. Keep addresses
+    # and validator URLs out of that normalization.
+    pair = f"{provider}:{prefix!s}@{asn!s}".encode()
+    return f"{CACHE_KEY}:{sha256(pair).hexdigest()}"
 
 
 def _query_cloudflare(client: BaseExternal, prefix: "Prefix", asn: t.Union[int, str]) -> str:
@@ -78,11 +81,8 @@ def _cached_state(raw: t.Optional[bytes]) -> t.Optional[RPKIState]:
     if raw is None:
         return None
     try:
-        value = pickle.loads(raw)  # noqa: S301 written by set_map_item
-        if type(value) is not int:
-            raise TypeError(f"cached RPKI state is {type(value).__name__}, not int")
-        return RPKIState(value)
-    except Exception as err:
+        return RPKIState(int(raw))
+    except ValueError as err:
         log.bind(value=raw).warning("Ignoring unreadable cached RPKI state: {}", err)
         return None
 
@@ -128,12 +128,15 @@ def rpki_states(
         return {}
 
     cache = use_state("cache")
-    cache_name = cache.key(CACHE_KEY)
-    items = [_cache_item(prefix, asn, backend, rpki_server_url) for prefix, asn in unique]
+    # One key per validation allows independent expiry on Redis and Valkey.
+    # Never reuse the old hash, whose entries have no known age.
+    items = [
+        cache.key(_cache_item(prefix, asn, backend, rpki_server_url)) for prefix, asn in unique
+    ]
     states: t.Dict[t.Tuple[str, str], RPKIState] = {}
     uncached: t.List[t.Tuple[t.Tuple[str, str], str]] = []
 
-    for pair, item, raw in zip(unique, items, cache.instance.hmget(cache_name, items)):
+    for pair, item, raw in zip(unique, items, cache.instance.mget(items)):
         state = _cached_state(raw)
         if state is None:
             uncached.append((pair, item))
@@ -148,6 +151,7 @@ def rpki_states(
         found = _lookup_uncached(
             [pair for pair, _ in uncached], backend, rpki_server_url, max(1, max_concurrency)
         )
+        ttl = use_state("params").structured.rpki.cache_timeout
         with cache.pipeline() as pipeline:
             for pair, item in uncached:
                 state = found.get(pair)
@@ -156,7 +160,7 @@ def rpki_states(
                 else:
                     states[pair] = state
                     # Cache a plain int so cached values do not depend on the enum class.
-                    pipeline.set_map_item(CACHE_KEY, item, int(state))
+                    pipeline.instance.set(item, int(state), ex=ttl)
 
     return states
 

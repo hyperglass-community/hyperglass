@@ -274,6 +274,26 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The first parent of the PR merge commit is the base under test.
+          fetch-depth: 2
+
+      - name: Reserve CHANGELOG.md for releases
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- CHANGELOG.md; then
+            exit 0
+          fi
+          version() {
+            git show "$1:hyperglass/constants.py" | sed -n 's/^__version__ = "\([^"]*\)"$/\1/p'
+          }
+          base=$(version HEAD^1)
+          current=$(version HEAD)
+          if [[ -z "$base" || -z "$current" || "$current" == "$base" ]]; then
+            echo '::error file=CHANGELOG.md::Only release PRs update CHANGELOG.md. Restore it from the base branch and describe the change in the PR description.'
+            exit 1
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

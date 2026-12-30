@@ -133,6 +133,12 @@ function bgpOutput(routes: Record<string, unknown>[]): StructuredResponse {
 const NOW = Date.UTC(2026, 10, 24, 10, 0, 0);
 const TWO_HOURS = 2 * 60 * 60;
 
+/** The community list a cell's menu button opens, which is portalled out of the table (#866). */
+function communityMenu(cell: HTMLElement): HTMLElement {
+  const trigger = within(cell).getByRole('button', { hidden: true });
+  return document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement;
+}
+
 describe('copied BGP routes match the table', () => {
   beforeEach(() => {
     // Only `Date` is faked, so the age and its time are the same in the table and the copy.
@@ -325,9 +331,9 @@ describe('copied BGP routes match the table', () => {
     const copied = copiedRoutes(output);
     const [first, second] = tableRoutes();
 
-    const listed = Array.from(
-      within(first.Communities).getByRole('menu', { hidden: true }).children,
-    ).map(item => item.textContent);
+    const listed = Array.from(communityMenu(first.Communities).children).map(
+      item => item.textContent,
+    );
     expect(listed).toEqual(['64496:100', '64496:200 - customer']);
     expect(copied[0].Communities.split('\n')).toEqual(listed);
 
@@ -342,9 +348,7 @@ describe('copied BGP routes match the table', () => {
     const [first, second] = tableRoutes();
     const header = 'Extended Communities';
 
-    const listed = Array.from(
-      within(first[header]).getByRole('menu', { hidden: true }).children,
-    ).map(item => item.textContent);
+    const listed = Array.from(communityMenu(first[header]).children).map(item => item.textContent);
     expect(listed).toEqual(['RT:64496:1', 'SoO:64496:2']);
     expect(copied[0][header].split('\n')).toEqual(listed);
 

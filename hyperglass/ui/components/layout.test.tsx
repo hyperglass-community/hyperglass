@@ -95,6 +95,19 @@ describe('Layout', () => {
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
   });
 
+  it('places the reset button above the results, not over them (#867)', async () => {
+    useFormState.setState({ form, status: 'results' });
+    renderLayout();
+
+    const button = await resetButton();
+    // On a phone the button sits in the page flow, so it must come before the results
+    // to stay above them and in reach at the top of the page.
+    expect(
+      button.compareDocumentPosition(screen.getByRole('main')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole('main')).not.toContainElement(button);
+  });
+
   it('hides the reset button on the form view', () => {
     renderLayout();
 

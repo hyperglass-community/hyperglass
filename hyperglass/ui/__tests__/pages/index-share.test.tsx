@@ -387,8 +387,9 @@ describe('Shared result page', () => {
       () => expect(section.querySelector('[role="table"], table, pre')).not.toBeNull(),
       IMPORT_WAIT,
     );
+    // The community list is portalled out of the section (#866), so search the whole page.
     for (const literal of shown) {
-      expect(within(section).getAllByText(literal, { exact: false }).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(literal, { exact: false }).length).toBeGreaterThan(0);
     }
     if (result.format === 'text/plain') {
       expect(section.querySelector('pre')).toHaveTextContent(

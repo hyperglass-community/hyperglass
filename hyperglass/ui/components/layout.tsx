@@ -86,6 +86,8 @@ export const Layout = (props: FlexProps): JSX.Element => {
         minHeight={isSafari ? '-webkit-fill-available' : '100vh'}
       >
         <Header />
+        {/* Before the results, so on a phone it sits above them in the page flow (#867). */}
+        <ResetButton developerMode={developerMode} resetForm={handleReset} />
         <Main
           // Focus moves here when what had it goes away, such as the last saved query.
           tabIndex={-1}
@@ -104,7 +106,6 @@ export const Layout = (props: FlexProps): JSX.Element => {
             <Debugger />
           </Then>
         </If>
-        <ResetButton developerMode={developerMode} resetForm={handleReset} />
       </Flex>
       <Greeting />
     </>

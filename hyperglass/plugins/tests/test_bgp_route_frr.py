@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 # Project
+from hyperglass.state import use_state
 from hyperglass.models.config.devices import Device
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
@@ -162,3 +163,92 @@ def test_frr_as_set_origin(segments, as_path, origin):
     route = next(r for r in _process(json.dumps(sample)).routes if r.as_path == as_path)
     assert route.as_set_origin is (origin == 0)
     assert route.source_as == origin
+
+
+def _local_aspath(family: int, local_as=64512, aggregator=None, path: str = ""):
+    """Parse a VRF AS path fixture whose route has an empty path (#840).
+
+    `local_as` replaces the top-level `localAS`; `None` removes it.
+    """
+    data = json.loads((FIXTURES / f"frr_vrf_aspath{family}.json").read_text())
+    if local_as is None:
+        del data["localAS"]
+    else:
+        data["localAS"] = local_as
+    route = next(iter(data["routes"].values()))[0]
+    route["path"] = path
+    if aggregator is not None:
+        route["aggregatorAs"] = aggregator
+        route["aggregatorId"] = "10.0.0.9"
+    return _process_vrf([json.dumps(data)]).routes[0]
+
+
+@pytest.mark.parametrize("family", (4, 6))
+def test_frr_empty_path_origin_is_local_as(family):
+    """A route with an empty AS path takes the origin from `localAS` (#840)."""
+    route = _local_aspath(family)
+
+    assert route.as_path == []
+    assert route.source_as == 64512 != int(use_state("params").primary_asn)
+
+
+@pytest.mark.parametrize("local_as", [None, 0, "", "bogus", True, 4294967296, {"as": 1}])
+@pytest.mark.parametrize("family", (4, 6))
+def test_frr_empty_path_without_valid_local_as(family, local_as):
+    """A missing or unreadable `localAS` falls back to `primary_asn` and keeps the route."""
+    route = _local_aspath(family, local_as=local_as)
+
+    assert route.as_path == []
+    assert route.source_as == int(use_state("params").primary_asn)
+
+
+@pytest.mark.parametrize("family", (4, 6))
+def test_frr_empty_path_aggregator_wins_over_local_as(family):
+    """An AGGREGATOR on an empty-path route still names the origin, as before #840."""
+    route = _local_aspath(family, aggregator=64700)
+
+    assert route.source_as == 64700
+    assert route.source_rid == "10.0.0.9"
+
+
+@pytest.mark.parametrize(
+    ("path", "as_path", "origin"),
+    [("174 13335", [174, 13335], 13335), ("174 {13335 64513}", [174, 13335, 64513], 0)],
+    ids=["nonempty", "trailing-set"],
+)
+@pytest.mark.parametrize("family", (4, 6))
+def test_frr_nonempty_path_ignores_local_as(family, path, as_path, origin):
+    route = _local_aspath(family, path=path)
+
+    assert route.as_path == as_path
+    assert route.source_as == origin
+
+
+def test_frr_local_as_stays_with_its_response():
+    """IPv4 and IPv6 replies each keep their own `localAS`."""
+    replies = []
+    for family, local_as in ((4, 64512), (6, 64513)):
+        data = json.loads((FIXTURES / f"frr_vrf_aspath{family}.json").read_text())
+        data["localAS"] = local_as
+        replies.append(json.dumps(data))
+
+    result = _process_vrf(replies)
+
+    assert [route.source_as for route in result.routes] == [64512, 64513]
+
+
+def test_frr_detail_route_without_local_as_uses_primary_asn():
+    """A single-prefix reply carries no `localAS`, so a local route keeps `primary_asn`."""
+    route = _process((FIXTURES / "frr_route_local.json").read_text()).routes[0]
+
+    assert route.source_as == int(use_state("params").primary_asn)
+
+
+@pytest.mark.parametrize("path", ("(65001 65002)", "[65001 65002]"))
+@pytest.mark.parametrize("family", (4, 6))
+def test_frr_confederation_only_path_is_local(family, path):
+    """A path of only confederation segments is empty, so its origin is the local AS."""
+    route = _local_aspath(family, path=path)
+
+    assert route.as_path == []
+    assert route.source_as == 64512
