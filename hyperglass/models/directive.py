@@ -8,6 +8,7 @@ import unicodedata
 from ipaddress import IPv4Network, IPv6Network, ip_address, ip_network
 
 # Third Party
+import regex
 from pydantic import (
     Field,
     FilePath,
@@ -72,8 +73,9 @@ class APIVariable(t.TypedDict):
     """A variable a query can set, in the API.
 
     `type` is `select` for a variable with a fixed list of `options`, `int` for a whole
-    number from `min` to `max`, and `text` for a value a pattern validates. The pattern
-    itself is not exported: the server validates the value.
+    number from `min` to `max`, and `text` for a value of at most `max_length` characters
+    that a pattern validates. The pattern itself is not exported: the server validates the
+    value.
     """
 
     id: str
@@ -83,6 +85,7 @@ class APIVariable(t.TypedDict):
     type: t.Literal["select", "int", "text"]
     min: t.Optional[int]
     max: t.Optional[int]
+    max_length: t.Optional[int]
     options: t.List[APIOption]
 
 
@@ -135,16 +138,26 @@ class VariableItem(HyperglassModel):
 # A whole number in its only accepted spelling: ASCII digits, no sign other than `-`, no
 # leading zeros, no `-0`. One spelling per number keeps the cache key and the command the
 # same, and a value starts with `-` only when it is negative.
-_INTEGER = re.compile(r"0|-?[1-9][0-9]{0,17}")
+_INTEGER = re.compile(r"0|-?[1-9][0-9]{0,15}")
 
-# The longest value a pattern variable accepts, by default and at most. The pattern runs on
-# the visitor's text, and the time a pattern with nested repeats takes grows with its length.
+# The largest whole number, either side of 0: the largest one JavaScript holds exactly
+# (`Number.MAX_SAFE_INTEGER`), so the browser and the server compare the same number.
+VARIABLE_INTEGER_LIMIT = 2**53 - 1
+
+# The longest value a pattern variable accepts, by default and at most.
 VARIABLE_VALUE_DEFAULT_LENGTH = 64
 VARIABLE_VALUE_MAX_LENGTH = 255
 
-# Characters that separate, redirect, substitute or quote on some device command line, such
-# as `;` and `[...]` on RouterOS or `>` on NX-OS.
-_COMMAND_SYNTAX = frozenset(";|&<>$`\\\"'()[]{}")
+# Seconds of processor time a pattern may take on a value. It runs on the visitor's text, and
+# a length limit does not bound the time that a pattern with ambiguous repeats takes. A
+# usual pattern needs microseconds.
+VARIABLE_PATTERN_TIMEOUT = 0.1
+
+# What a value may be where no shell parses the command, so that it is not quoted. Device
+# command lines give a meaning to most other characters: `?` asks for help, `|` filters, `;`
+# and `[...]` run commands on RouterOS, `!` and `#` start comments. The first character is a
+# letter or a digit, as RouterOS reads a leading `/` or `:` as the start of a command.
+_UNQUOTED_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*")
 
 VariableKind = t.Literal["select", "int", "text"]
 
@@ -164,8 +177,8 @@ class Variable(HyperglassModel):
     required: bool = False
     items: t.List[VariableItem] = []
     type: t.Optional[t.Literal["int"]] = None
-    min: t.Optional[int] = None
-    max: t.Optional[int] = None
+    min: t.Optional[int] = Field(None, ge=-VARIABLE_INTEGER_LIMIT, le=VARIABLE_INTEGER_LIMIT)
+    max: t.Optional[int] = Field(None, ge=-VARIABLE_INTEGER_LIMIT, le=VARIABLE_INTEGER_LIMIT)
     pattern: t.Optional[str] = None
     max_length: t.Optional[int] = Field(None, ge=1, le=VARIABLE_VALUE_MAX_LENGTH)
 
@@ -195,8 +208,8 @@ class Variable(HyperglassModel):
             raise ValueError("'max' must not be less than 'min'")
         if self.pattern is not None:
             try:
-                re.compile(self.pattern)
-            except re.error as error:
+                regex.compile(self.pattern)
+            except regex.error as error:
                 raise ValueError(f"Invalid 'pattern': {error}") from error
         return self
 
@@ -208,6 +221,25 @@ class Variable(HyperglassModel):
         if self.pattern is not None:
             return "text"
         return "select"
+
+    @property
+    def value_max_length(self) -> t.Optional[int]:
+        """Return the longest value a pattern variable accepts, or `None` for another kind."""
+        if self.pattern is None:
+            return None
+        return self.max_length or VARIABLE_VALUE_DEFAULT_LENGTH
+
+    def matches_pattern(self, value: str) -> bool:
+        """Return whether the whole value matches the pattern, within a time limit."""
+        try:
+            # Not `re`: it has no time limit.
+            match = regex.fullmatch(self.pattern, value, timeout=VARIABLE_PATTERN_TIMEOUT)
+        except TimeoutError:
+            log.bind(variable=self.name, pattern=self.pattern, length=len(value)).warning(
+                "Refused a variable's value because its pattern took too long to match"
+            )
+            return False
+        return match is not None
 
     def value_error(self, value: str, *, quoted: bool = False) -> t.Optional[str]:
         """Return why `value` is not allowed, as an error template, or `None` if it is.
@@ -227,21 +259,23 @@ class Variable(HyperglassModel):
                 if self.max is None:
                     return "'{name}' must be at least " + str(self.min)
                 return "'{name}' must be from " + f"{self.min} to {self.max}"
+            if number > VARIABLE_INTEGER_LIMIT:
+                return "'{name}' must be at most " + str(VARIABLE_INTEGER_LIMIT)
             return None
         # A pattern value is one word. Where no shell parses the command the value is not
-        # quoted, so whitespace would add an argument, and a line break or a character of
-        # the device's own command syntax a second command. A leading `-` would be read as
-        # an option on any platform. The pattern runs last, on a value of limited length.
+        # quoted, so only characters without a meaning there are allowed. A leading `-` would
+        # be read as an option on any platform. The pattern runs last, on a value of limited
+        # length.
         if (
             not value
-            or len(value) > (self.max_length or VARIABLE_VALUE_DEFAULT_LENGTH)
+            or len(value) > self.value_max_length
             or value.startswith("-")
-            or (not quoted and not _COMMAND_SYNTAX.isdisjoint(value))
+            or (not quoted and _UNQUOTED_VALUE.fullmatch(value) is None)
             or any(
                 char.isspace() or unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp")
                 for char in value
             )
-            or re.fullmatch(self.pattern, value) is None
+            or not self.matches_pattern(value)
         ):
             return "'{value}' is not an allowed value for '{name}'"
         return None
@@ -866,6 +900,7 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
                 "type": variable.kind,
                 "min": variable.min,
                 "max": variable.max,
+                "max_length": variable.value_max_length,
                 "options": [item.export_dict() for item in variable.items],
             }
             for name, variable in self.variables.items()

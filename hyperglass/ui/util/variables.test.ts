@@ -52,6 +52,25 @@ describe('variableOffers', () => {
     expect(variableOffers({ ...base, type: 'int', min: 0, max: null }, '999999')).toBe(true);
   });
 
+  it('offers only the numbers the browser holds exactly, as the server does', () => {
+    const wide: DirectiveVariable = { ...base, type: 'int', min: -Number.MAX_SAFE_INTEGER };
+    expect(variableOffers(wide, '9007199254740991')).toBe(true);
+    expect(variableOffers(wide, '-9007199254740991')).toBe(true);
+    // `Number` rounds these: 9007199254740993 would become 9007199254740992.
+    for (const value of ['9007199254740992', '9007199254740993', '-9007199254740993']) {
+      expect(variableOffers(wide, value)).toBe(false);
+    }
+    expect(variableOffers(wide, '100000000000000000')).toBe(false);
+  });
+
+  it('limits the length of a text, in characters', () => {
+    const short: DirectiveVariable = { ...text, max_length: 4 };
+    expect(variableOffers(short, 'eth0')).toBe(true);
+    expect(variableOffers(short, 'eth10')).toBe(false);
+    expect(variableOffers(short, '😀😀😀😀')).toBe(true);
+    expect(variableOffers({ ...text, max_length: null }, 'x'.repeat(300))).toBe(true);
+  });
+
   it('offers one word of text, which the server then matches to its pattern', () => {
     expect(variableOffers(text, 'eth0')).toBe(true);
     expect(variableOffers(text, '')).toBe(false);

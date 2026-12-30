@@ -100,6 +100,7 @@ def test_select_directive_exports_options_and_variables():
             "type": "select",
             "min": None,
             "max": None,
+            "max_length": None,
             "options": [{"name": "party_x", "value": "party_x", "description": None}],
         }
     ]

@@ -259,9 +259,9 @@ A variable takes its values from exactly one of `items`, `type` or `pattern`:
 | `items`    | List of Items |               | Allowed values, at least one. Each item has `name`, `value` and `description`. `value` defaults to `name`. |
 | `type`     | String        |               | `int`: the value is a whole number, written in ASCII digits without leading zeros or `-0`. |
 | `min`      | Integer       | `0`           | With `type: int`, the smallest number allowed. Set a negative `min` to allow negative numbers. |
-| `max`      | Integer       |               | With `type: int`, the largest number allowed. Without it, there is no upper limit.       |
-| `pattern`  | String        |               | A [Python regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) that the whole value must match. |
-| `max_length` | Integer     | `64`          | With `pattern`, the longest value allowed, up to 255 characters.                         |
+| `max`      | Integer       |               | With `type: int`, the largest number allowed. Without it, the limit is 9007199254740991. |
+| `pattern`  | String        |               | A [regular expression](https://docs.python.org/3/library/re.html#regular-expression-syntax) in Python syntax that the whole value must match. |
+| `max_length` | Integer     | `64`          | With `pattern`, the longest value allowed, in characters. Set it to 255 at most.                         |
 
 Variable keys must be valid identifiers and cannot be `target` or `mask`. A variable placeholder needs no matching device `attrs` entry. On shell-backed platforms, Hyperglass expands the configured command prefix first, then substitutes and shell-quotes the selected value within its complete argument.
 
@@ -314,18 +314,19 @@ tcp-port:
 
 With the target `192.0.2.1` and the port `443`, the command is `nc -w 3 -z -v 192.0.2.1 443`. The API accepts the value as a string: `{"queryVariables": {"port": "443"}}`.
 
+`min`, `max` and the value itself stay from -9007199254740991 to 9007199254740991, the whole numbers that a browser holds exactly.
+
 A value matched by a `pattern` is always one word, whatever the pattern allows:
 
 - It cannot contain whitespace or control characters, so it cannot add an argument.
-- On platforms without a shell, Hyperglass inserts the value as it is, without quoting. There, it also cannot contain ``; | & < > $ ` \ " ' ( ) [ ] { }``, which separate, redirect, substitute or quote on some device command lines. On shell-backed platforms the value is quoted, so these characters are literal.
+- On platforms without a shell, such as router command lines, Hyperglass inserts the value as it is, without quoting. There, it can contain only ASCII letters, digits and `.`, `_`, `:`, `/` and `-`, and must start with a letter or a digit. Other characters, such as `?`, `|` or `;`, have a meaning on some device command lines. On shell-backed platforms the value is quoted, so they are literal.
 - It cannot start with `-`, so the command does not read it as an option.
-- It is at most `max_length` characters long, 64 by default.
+- It is at most `max_length` characters long: 64 by default, and never more than 255.
 
-The pattern is yours to keep narrow. A character such as `?` still has a meaning on some device command lines, so allow only the characters the value needs, for example `eth[0-9]{1,2}` for an interface name. Hyperglass does not send the pattern to the browser; it validates the value on the server. Set `description` to tell the user what to type.
+Keep the pattern narrow: allow only the characters the value needs, for example `eth[0-9]{1,2}` for an interface name. Hyperglass does not send the pattern to the browser; it validates the value on the server. Set `description` to tell the user what to type.
 
-!!! warning "Avoid nested repeats in a pattern"
-    Hyperglass runs the pattern on text any visitor can send. A repeat inside a repeat, such as `([a-z0-9]+[-.]?)+`, can take so long on a value that almost matches that Hyperglass stops answering all requests. Use one repeat over a set of characters instead, such as `[a-z0-9.-]+`, and keep `max_length` low.
-
+!!! note "Avoid ambiguous repeats in a pattern"
+    A repeat that can match the same text in several ways, such as `(a|aa)+`, can take very long on a value that almost matches. Hyperglass stops the match after 0.1 seconds of processor time, refuses the value and logs a warning that shows the pattern. Use one repeat over a set of characters instead, such as `[a-z0-9.-]+`.
 
 ## Keep results out of history
 

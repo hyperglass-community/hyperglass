@@ -1,13 +1,20 @@
 """Optional directive variables with fixed choices (#52)."""
 
 # Standard Library
+import time
+import string
 import typing as t
 from types import SimpleNamespace
+from unittest.mock import Mock, AsyncMock
 
 # Third Party
 import pytest
+from litestar.testing import create_test_client
 
 # Project
+from hyperglass.models import directive as directive_module
+from hyperglass.settings import Settings
+from hyperglass.exceptions import HyperglassError
 from hyperglass.models.api import Query
 from hyperglass.models.directive import Directive
 from hyperglass.exceptions.public import InputInvalid
@@ -189,6 +196,9 @@ def _error(directive: Directive, value: str) -> str:
         {"items": [{"name": "a"}], "max_length": 5},
         {"pattern": "a", "max_length": 0},
         {"pattern": "a", "max_length": 256},
+        # Numbers the browser cannot hold exactly.
+        {"type": "int", "max": 2**53},
+        {"type": "int", "min": -(2**53)},
     ),
 )
 def test_variable_needs_exactly_one_value_source(variable):
@@ -235,6 +245,16 @@ def test_integer_is_not_negative_unless_min_says_so():
     assert _error(_typed(type="int", min=-10), "-11") == "'{name}' must be at least -10"
 
 
+def test_integer_limit_is_the_one_of_the_browser():
+    """2**53 - 1: beyond it, JavaScript rounds the number before it checks the range."""
+    wide = _typed(type="int", min=-(2**53 - 1))
+    for value in ("9007199254740991", "-9007199254740991"):
+        wide.validate_variables({"v": value})
+    assert _error(wide, "9007199254740992") == "'{name}' must be at most 9007199254740991"
+    assert _error(wide, "-9007199254740992") == "'{name}' must be at least -9007199254740991"
+    assert _error(wide, "1" + "0" * 16) == "'{name}' must be a whole number"
+
+
 @pytest.mark.parametrize("value", ("eth0", "eth12"))
 def test_pattern_accepts_a_full_match(value):
     _typed(pattern=r"eth[0-9]{1,2}").validate_variables({"v": value})
@@ -270,13 +290,51 @@ def test_pattern_length_limit():
     _error(_typed(pattern=r"x+", max_length=5), "x" * 6)
 
 
-@pytest.mark.parametrize("char", ";|&<>$`\\\"'()[]{}")
-def test_command_syntax_is_refused_unless_quoted(char):
+# Every printable ASCII character that a value has no need for on a router, and a letter that
+# is not ASCII.
+REFUSED_UNQUOTED = "".join(sorted(set(string.punctuation) - set("._:/-"))) + "é"
+
+
+@pytest.mark.parametrize("char", REFUSED_UNQUOTED)
+def test_only_plain_characters_are_allowed_unless_quoted(char):
     """Without a shell, the value is not quoted: `ether1;/export` is two RouterOS commands."""
     directive = _typed(pattern=r"\S+")
     value = f"ether1{char}/export"
     _error(directive, value)
     directive.validate_variables({"v": value}, quoted=True)
+
+
+@pytest.mark.parametrize("value", ("/export", ":put", ".x", "_x"))
+def test_unquoted_value_starts_with_a_letter_or_a_digit(value):
+    directive = _typed(pattern=r"\S+")
+    _error(directive, value)
+    directive.validate_variables({"v": value}, quoted=True)
+
+
+@pytest.mark.parametrize(
+    "value", ("GigabitEthernet0/0/1.100", "xe-0/0/0:1", "Bundle-Ether1", "2001:db8::1", "CUST_A")
+)
+def test_unquoted_value_can_be_an_interface_an_address_or_a_name(value):
+    _typed(pattern=r"\S+").validate_variables({"v": value})
+
+
+# Exponential on a run of `a` that does not match, however short the value is.
+SLOW_PATTERN = r"(a|aa)+"
+SLOW_VALUE = "a" * 63 + "b"
+
+
+def test_slow_pattern_is_stopped_and_the_value_refused(monkeypatch):
+    log = Mock()
+    monkeypatch.setattr(directive_module, "log", log)
+    started = time.process_time()
+    assert _error(_typed(pattern=SLOW_PATTERN), SLOW_VALUE) == (
+        "'{value}' is not an allowed value for '{name}'"
+    )
+    # Unbounded, this match takes hours.
+    assert time.process_time() - started < 5
+    log.bind.return_value.warning.assert_called_once()
+    # The same pattern still accepts a value it can match in time.
+    _typed(pattern=SLOW_PATTERN).validate_variables({"v": "aaaa"})
 
 
 def test_command_syntax_in_a_configured_choice_is_allowed():
@@ -304,9 +362,13 @@ def test_frontend_exports_the_variable_type():
         "type": "int",
         "min": 1,
         "max": 65535,
+        "max_length": None,
         "options": [],
     }
     assert exported["iface"]["type"] == "text"
+    # The default limit, so the form can check it too.
+    assert exported["iface"]["max_length"] == 64
+    assert exported["group"]["max_length"] is None
     assert exported["iface"]["description"] is None
     # The pattern is validated by the server and not sent to the browser.
     assert "pattern" not in exported["iface"]
@@ -342,6 +404,14 @@ def typed_directives():
                 "variables": {"iface": {"command": " -I ", "pattern": r"\S+"}},
             }
         },
+        {
+            "ping_slow": {
+                "name": "Ping Slow",
+                "field": {"description": "IP address"},
+                "rules": [{"condition": "0.0.0.0/0", "command": "ping{iface} {target}"}],
+                "variables": {"iface": {"command": " -I ", "pattern": SLOW_PATTERN}},
+            }
+        },
     ]
 
 
@@ -353,10 +423,13 @@ def typed_devices():
             "address": "127.0.0.1",
             "credential": {"username": "", "password": ""},
             "platform": platform,
-            "directives": ["nc_tcp", "ping_if", "ping_any"],
+            "directives": ["nc_tcp", "ping_if", "ping_any", "ping_slow"],
         }
-        for platform in ("juniper", "linux_ssh")
+        for platform in (*ROUTERS, "linux_ssh")
     ]
+
+
+ROUTERS = ("juniper", "cisco_ios", "cisco_nxos", "arista_eos", "huawei", "mikrotik_routeros")
 
 
 def _typed_commands(location: str, query_type: str, **variables: str) -> t.List[str]:
@@ -416,6 +489,78 @@ def test_wide_pattern_cannot_add_a_command():
     ]
     with pytest.raises(InputInvalid):
         _typed_commands("juniper", "ping_any", iface="eth0;id")
+
+
+@pytest.mark.usefixtures("typed_state")
+@pytest.mark.parametrize("platform", ROUTERS)
+def test_router_commands_hold_plain_values_only(platform):
+    """On a router CLI the value is not quoted, whatever the pattern allows."""
+    assert _typed_commands(platform, "ping_any", iface="xe-0/0/0.1") == [
+        "ping -I xe-0/0/0.1 192.0.2.1"
+    ]
+    for iface in ("?", "eth0?", "eth0|no-more", "eth0;/export", "eth0!", "eth0#", "/export"):
+        with pytest.raises(InputInvalid):
+            _typed_commands(platform, "ping_any", iface=iface)
+
+
+@pytest.fixture
+def api(typed_state, monkeypatch):
+    """Send a query straight to the API, as a client that skips the form does."""
+    monkeypatch.setattr(Settings, "disable_ui", True)
+    # Project
+    from hyperglass.api import routes
+    from hyperglass.api.error_handlers import app_handler
+
+    device = AsyncMock(return_value="output")
+    monkeypatch.setattr(routes, "_execute_query", device)
+
+    with create_test_client(
+        [routes.query], exception_handlers={HyperglassError: app_handler}
+    ) as client:
+
+        def send(location, query_type, **variables):
+            response = client.post(
+                "/api/query",
+                json={
+                    "queryLocation": location,
+                    "queryTarget": "192.0.2.1",
+                    "queryType": query_type,
+                    "queryVariables": variables,
+                },
+            )
+            return response, device
+
+        yield send
+
+
+@pytest.mark.parametrize(
+    "platform,query_type,variables",
+    (
+        ("cisco_ios", "nc_tcp", {}),
+        ("cisco_ios", "nc_tcp", {"port": "0"}),
+        ("cisco_ios", "nc_tcp", {"port": "65536"}),
+        ("cisco_ios", "nc_tcp", {"port": "443 | include x"}),
+        ("cisco_ios", "ping_if", {"iface": "eth123"}),
+        ("cisco_ios", "ping_any", {"iface": "eth0?"}),
+        ("cisco_ios", "ping_any", {"iface": "eth0 x"}),
+        ("linux_ssh", "nc_tcp", {"port": "443;id"}),
+        ("linux_ssh", "ping_any", {"iface": "-f"}),
+        ("cisco_ios", "ping_slow", {"iface": SLOW_VALUE}),
+        ("linux_ssh", "ping_slow", {"iface": SLOW_VALUE}),
+    ),
+)
+def test_api_refuses_a_value_before_any_device_command(api, platform, query_type, variables):
+    response, device = api(platform, query_type, **variables)
+    assert response.status_code == 400, response.text
+    assert response.json()["level"] == "warning"
+    device.assert_not_called()
+
+
+def test_api_runs_a_query_with_an_allowed_value(api):
+    """The refusals above are not due to the rest of the request."""
+    response, device = api("cisco_ios", "nc_tcp", port="443")
+    assert response.status_code == 201, response.text
+    device.assert_called_once()
 
 
 @pytest.mark.usefixtures("typed_state")

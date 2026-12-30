@@ -22,6 +22,8 @@ export type DirectiveVariable = {
   type?: DirectiveVariableType;
   min?: number | null;
   max?: number | null;
+  // The longest text, in characters.
+  max_length?: number | null;
   options: DirectiveOption[];
 };
 
