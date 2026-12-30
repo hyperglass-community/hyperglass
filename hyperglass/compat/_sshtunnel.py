@@ -737,6 +737,7 @@ class SSHTunnelForwarder:
         self.ssh_host_key = ssh_host_key
         self.set_keepalive = set_keepalive
         self._server_list = []  # reset server list
+        self._server_threads = {}  # thread of each started server
         self.tunnel_is_up = {}  # handle tunnel status
         self._threaded = threaded
         self.is_alive = False
@@ -1192,6 +1193,7 @@ class SSHTunnelForwarder:
             )
             thread.daemon = self.daemon_forward_servers
             thread.start()
+            self._server_threads[_srv] = thread
             self._check_tunnel(_srv)
         self.is_alive = any(self.tunnel_is_up.values())
         if not self.is_alive:
@@ -1214,8 +1216,10 @@ class SSHTunnelForwarder:
               ``CLOSE_WAIT`` time out.
 
         .. note::
-            Handle these scenarios with :attr:`.tunnel_is_up`: if False, server
-            ``shutdown()`` will be skipped on that tunnel
+            Every server that was started is shut down before its socket is closed,
+            whether or not its tunnel is up: its thread would otherwise keep running.
+            A server that was never started is only closed, as ``shutdown()`` would
+            wait forever for it.
         """
         self.logger.info("Closing all open connections...")
         opened_address_text = (
@@ -1326,9 +1330,11 @@ class SSHTunnelForwarder:
             self.logger.warning(e)
         for _srv in self._server_list:
             tunnel = _srv.local_address
-            if self.tunnel_is_up[tunnel]:
+            thread = self._server_threads.pop(_srv, None)
+            if thread is not None:
                 self.logger.info("Shutting down tunnel {0}".format(tunnel))
                 _srv.shutdown()
+                thread.join()
             _srv.server_close()
             # clean up the UNIX domain socket if we're using one
             if isinstance(_srv, _UnixStreamForwardServer):
