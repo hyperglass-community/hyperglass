@@ -35,6 +35,7 @@ dependencies = [
     "litestar[brotli]>=2.22.0",
     "requests>=2.26.0",
     "prometheus-client>=0.21.0",
+    "regex>=2026.12.32",
 ]
 readme = "README.md"
 requires-python = ">= 3.11,<4.0"
