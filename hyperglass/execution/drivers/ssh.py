@@ -66,8 +66,9 @@ class SSHConnection(Connection):
                 tunnel.start()
 
             except BaseSSHTunnelForwarderError as scrape_proxy_error:
-                if tunnel is not None and tunnel.is_active:
-                    # The proxy accepted the session, but the device is unreachable from it.
+                if tunnel is not None:
+                    # The proxy may have accepted the session, with the device unreachable
+                    # from it: close the session and end the forwarding thread.
                     tunnel.stop()
                 # A proxy has no name: its address identifies it.
                 log.bind(device=self.device.name, proxy=proxy._target).error(

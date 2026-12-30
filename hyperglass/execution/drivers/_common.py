@@ -60,8 +60,8 @@ class Connection(ABC):
         self.plugin_manager = OutputPluginManager()
 
     @abstractmethod
-    def setup_proxy(self: "Connection") -> "SSHTunnelForwarder":
-        """Return a preconfigured sshtunnel.SSHTunnelForwarder instance."""
+    def setup_proxy(self: "Connection") -> t.Callable[[], t.ContextManager["SSHTunnelForwarder"]]:
+        """Return a factory of context managers that run the device's SSH tunnel."""
         pass
 
     async def response(self, output: Series[str]) -> t.Union["OutputDataModel", str]:
