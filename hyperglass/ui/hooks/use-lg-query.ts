@@ -104,7 +104,13 @@ export function useLGQuery(
       const data = await res.json();
       return data;
     } catch (err) {
-      throw new Error(res.statusText);
+      const error = new Error(res.statusText);
+      // HTTP/2 and HTTP/3 have no status text, so only the status says that a proxy
+      // stopped waiting for the response.
+      if (res.statusText === '' && res.status === 504) {
+        error.name = 'TimeoutError';
+      }
+      throw error;
     }
   };
 

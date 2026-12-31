@@ -154,6 +154,17 @@ describe('useLGQuery responses', () => {
     expect((result.current.error as Error).message).toBe('Bad Gateway');
   });
 
+  it.each([
+    [504, 'TimeoutError'],
+    [502, 'Error'],
+  ])('names a %i without status text %s when the body is not JSON', async (status, name) => {
+    fetchMock.mockResolvedValue(new Response('<html></html>', { status }));
+    const { result } = renderQuery();
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ name, message: '' });
+  });
+
   it('fails with the network error when the request cannot be sent', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
     const { result } = renderQuery();
