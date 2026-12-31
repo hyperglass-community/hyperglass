@@ -12,6 +12,7 @@ from hyperglass.exceptions.public import ScrapeError
 
 # Local
 from ._common import Connection
+from ._host_keys import HostKeyError, verified_transport
 from ._legacy_ssh import LegacyTransport
 
 if TYPE_CHECKING:
@@ -61,9 +62,24 @@ class SSHConnection(Connection):
                 )
                 if proxy.ssh_legacy_algorithms:
                     tunnel.transport_class = LegacyTransport
+                tunnel.transport_class = verified_transport(
+                    tunnel.transport_class, params.ssh_host_keys, proxy._target, proxy.port
+                )
                 # `open_tunnel` only builds the tunnel. It connects to the proxy here, so
                 # this is where a proxy that is down or refuses the login fails.
                 tunnel.start()
+
+            except HostKeyError as key_error:
+                # Raised before the login.
+                if tunnel is not None:
+                    tunnel.stop()
+                log.bind(device=self.device.name, proxy=proxy._target, error=str(key_error)).error(
+                    "Refused the proxy's SSH host key"
+                )
+                raise ScrapeError(
+                    error=HostKeyError("the SSH host key of its proxy could not be verified"),
+                    device=self.device,
+                ) from key_error
 
             except BaseSSHTunnelForwarderError as scrape_proxy_error:
                 if tunnel is not None:
