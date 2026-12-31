@@ -319,6 +319,7 @@ describe('Result', () => {
       ['a timeout', new Error('Timeout exceeded'), testConfig.messages.requestTimeout],
       ['a failed request', new Error('network unreachable'), 'Network Unreachable'],
       ['a bad HTTP response', { statusText: 'service unavailable' }, 'Service Unavailable'],
+      ['a bad HTTP response without status text', { statusText: '' }, testConfig.messages.general],
       [
         'an error response',
         { level: 'warning', output: 'Rate limited.', keywords: [] },
@@ -355,6 +356,50 @@ describe('Result', () => {
             statusText: 'bad gateway',
           }) as unknown as Response,
         'Bad Gateway',
+      ],
+      [
+        'a gateway timeout with status text',
+        async () =>
+          new Response('<html>504</html>', { status: 504, statusText: 'Gateway Time-out' }),
+        'Gateway Time Out',
+      ],
+      // HTTP/2 and HTTP/3 have no status text (#889).
+      [
+        'a gateway timeout without status text',
+        async () => new Response('<html>504</html>', { status: 504 }),
+        testConfig.messages.requestTimeout,
+      ],
+      [
+        'another proxy error without status text',
+        async () => new Response('<html>502</html>', { status: 502 }),
+        testConfig.messages.general,
+      ],
+      [
+        'a successful response that is not JSON, without status text',
+        async () => new Response('', { status: 200 }),
+        testConfig.messages.general,
+      ],
+      [
+        'a successful response that is not JSON',
+        async () => new Response('', { status: 200, statusText: 'OK' }),
+        testConfig.messages.general,
+      ],
+      // A proxy or gateway can answer with its own JSON, which has no `output`.
+      [
+        "a proxy's JSON error",
+        async () =>
+          new Response('{"message":"upstream failed"}', { status: 502, statusText: 'Bad Gateway' }),
+        'Bad Gateway',
+      ],
+      [
+        "a proxy's JSON error without status text",
+        async () => new Response('{"message":"upstream failed"}', { status: 502 }),
+        testConfig.messages.general,
+      ],
+      [
+        "a proxy's JSON gateway timeout without status text",
+        async () => new Response('{"message":"timed out"}', { status: 504 }),
+        testConfig.messages.requestTimeout,
       ],
     ])('expands and flags %s as an error', async (_, impl, message) => {
       stubFetch(vi.fn(impl));

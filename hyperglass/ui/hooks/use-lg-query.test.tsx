@@ -130,7 +130,7 @@ describe('useLGQuery responses', () => {
 
   it('returns a JSON error body from the backend as data, not as an error', async () => {
     // The backend answers errors with a JSON body that has a `level`; the results view
-    // reads the message from it. The hook does not look at the HTTP status.
+    // reads the message from it. The hook does not look at the HTTP status of such a body.
     const body = {
       output: '192.0.2.0/24 is not allowed.',
       level: 'danger',
@@ -152,6 +152,41 @@ describe('useLGQuery responses', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(Error);
     expect((result.current.error as Error).message).toBe('Bad Gateway');
+  });
+
+  it.each([
+    [504, 'TimeoutError'],
+    [502, 'Error'],
+  ])('names a %i without status text %s when the body is not JSON', async (status, name) => {
+    fetchMock.mockResolvedValue(new Response('<html></html>', { status }));
+    const { result } = renderQuery();
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ name, message: '' });
+  });
+
+  it.each([
+    ['an object without output', { message: 'upstream failed' }],
+    ['an object with a null output', { output: null }],
+    ['null', null],
+    ['a string', 'upstream failed'],
+  ])('fails with the status text when the JSON body is %s', async (_, body) => {
+    fetchMock.mockResolvedValue(jsonResponse(body, { status: 502, statusText: 'Bad Gateway' }));
+    const { result } = renderQuery();
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect((result.current.error as Error).message).toBe('Bad Gateway');
+  });
+
+  it.each([
+    ['cut off', '{"output":'],
+    ['JSON without output', '{}'],
+  ])('does not use the status text of a 200 whose body is %s', async (_, body) => {
+    fetchMock.mockResolvedValue(new Response(body, { status: 200, statusText: 'OK' }));
+    const { result } = renderQuery();
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect((result.current.error as Error).message).toBe('');
   });
 
   it('fails with the network error when the request cannot be sent', async () => {

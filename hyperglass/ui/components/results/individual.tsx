@@ -287,18 +287,21 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
     if (isLGOutputOrError(data)) {
       return data.output as string;
     }
-    if (isFetchError(error)) {
+    if (isFetchError(error) && error.statusText) {
       return startCase(error.statusText);
     }
     // `fetchWithTimeout` aborts a request once `requestTimeout` passes, and `fetch` then
-    // rejects with an `AbortError` whose message doesn't mention the timeout.
+    // rejects with an `AbortError` whose message doesn't mention the timeout. `useLGQuery`
+    // names a 504 that has no status text `TimeoutError`.
     if (
       isStackError(error) &&
-      (error.name === 'AbortError' || error.message.toLowerCase().startsWith('timeout'))
+      (error.name === 'AbortError' ||
+        error.name === 'TimeoutError' ||
+        error.message.toLowerCase().startsWith('timeout'))
     ) {
       return messages.requestTimeout;
     }
-    if (isStackError(error)) {
+    if (isStackError(error) && error.message) {
       return startCase(error.message);
     }
     return messages.general;
