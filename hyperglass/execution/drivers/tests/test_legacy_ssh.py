@@ -36,7 +36,11 @@ from hyperglass.execution.drivers._legacy_ssh import (
 )
 
 LEGACY_NAMES = (*LEGACY_KEX, "ssh-rsa")
-PARAMS = SimpleNamespace(request_timeout=90, logging=SimpleNamespace(session_log=False))
+PARAMS = SimpleNamespace(
+    request_timeout=90,
+    logging=SimpleNamespace(session_log=False),
+    ssh_host_keys=SimpleNamespace(mode="ignore"),
+)
 
 
 def _rsa_key():
@@ -226,12 +230,11 @@ def test_proxy_setting_sets_tunnel_transport(monkeypatch, tmp_path, legacy):
     path = tmp_path / "id_rsa"
     pem = _rsa_key().private_bytes(Encoding.PEM, PrivateFormat.TraditionalOpenSSL, NoEncryption())
     path.write_bytes(pem)
-    tunnel = SimpleNamespace(transport_class=paramiko.Transport)
+    tunnel = Mock(transport_class=paramiko.Transport)
     open_tunnel = Mock(return_value=tunnel)
     monkeypatch.setattr(ssh, "open_tunnel", open_tunnel)
     monkeypatch.setattr(ssh, "use_state", lambda _: PARAMS)
     proxy = SimpleNamespace(
-        name="jump",
         _target="192.0.2.1",
         port=22,
         credential=SimpleNamespace(username="lg", _method="unencrypted_key", key=path),
@@ -239,7 +242,8 @@ def test_proxy_setting_sets_tunnel_transport(monkeypatch, tmp_path, legacy):
     )
     conn = object.__new__(ssh.SSHConnection)
     conn.device = SimpleNamespace(name="iosv", _target="192.0.2.10", port=22, proxy=proxy)
-    assert conn.setup_proxy()() is tunnel
+    with conn.setup_proxy()() as opened:
+        assert opened is tunnel
     assert (tunnel.transport_class is LegacyTransport) is legacy
     # The key path is passed as before; `LegacyTransport` signs `ssh-rsa` with it.
     kwargs = open_tunnel.call_args.kwargs
