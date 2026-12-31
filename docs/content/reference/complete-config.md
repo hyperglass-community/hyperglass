@@ -33,7 +33,7 @@ primary_asn: 65000
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `request_timeout` | Integer | `90` | Global timeout in seconds for all requests. Frontend uses this exact value; backend uses value minus 1 second. |
+| `request_timeout` | Integer | `90` | Global timeout in seconds for all requests. Frontend uses this exact value; backend uses value minus 1 second. Behind a reverse proxy, keep the [proxy's timeout](../install/reverse-proxy.md#timeouts) above this value. |
 | `max_targets` | Integer | `10` | Most targets one query can include for a directive with `multiple`. From 1 to 100. |
 | `fake_output` | Boolean | `false` | Enable fake static output for development/testing purposes. |
 | `cors_origins` | Array | `[]` | List of allowed CORS hosts. By default, no CORS hosts are allowed. |
