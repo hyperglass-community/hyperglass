@@ -387,6 +387,12 @@ class Device(HyperglassModelWithId, extra="allow"):
         ]
         # Directives matching provided IDs.
         device_directives = directives.filter(*directive_ids)
+        for unknown in (i for i in directive_ids if i not in directives.ids):
+            close = difflib.get_close_matches(unknown, directives.ids, n=1)
+            log.bind(device=info.data.get("name"), directive=unknown).warning(
+                "Device names a directive that does not exist"
+                + (f". Did you mean '{close[0]}'?" if close else "")
+            )
         # Matching built-in directives for this device's platform.
         vrf = info.data.get("vrf") is not None
         # Run the table command only where the query returns structured output: the
