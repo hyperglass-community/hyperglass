@@ -8,7 +8,8 @@ import pytest
 from pydantic import ValidationError
 
 # Project
-from hyperglass.models.config.devices import Device
+from hyperglass.models.config.proxy import Proxy
+from hyperglass.models.config.devices import Device, Devices
 from hyperglass.models.config.credential import Credential, PasswordFileError
 
 SECRET = "s3cr3t-from-file"  # noqa: S105 - test value
@@ -52,6 +53,63 @@ def test_key_without_a_password_has_no_password(tmp_path):
 def test_password_and_password_file_are_exclusive(password_file):
     with pytest.raises(ValidationError, match="either 'password' or 'password_file'"):
         Credential(username="lg", password=SECRET, password_file=password_file)
+
+
+INLINE = "1nl1ne"
+DEVICE = {"name": "JHB-1", "address": "192.0.2.10", "platform": "linux_ssh"}
+PROXY = {"address": "192.0.2.1", "platform": "linux_ssh"}
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        pytest.param(lambda credential: Credential(**credential), id="credential"),
+        pytest.param(lambda credential: Proxy(**PROXY, credential=credential), id="proxy"),
+        pytest.param(lambda credential: Device(**DEVICE, credential=credential), id="device"),
+        pytest.param(
+            lambda credential: Device(
+                **DEVICE,
+                credential={"username": "lg", "password": INLINE},
+                proxy={**PROXY, "credential": credential},
+            ),
+            id="device-proxy",
+        ),
+        pytest.param(
+            lambda credential: Devices({**DEVICE, "credential": credential}), id="devices"
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "credential,message",
+    [
+        pytest.param(
+            {"username": "lg", "password_file": __file__, "password": INLINE},
+            "either 'password' or 'password_file'",
+            id="both-passwords",
+        ),
+        pytest.param({"password": INLINE}, "username", id="no-username"),
+        # YAML reads an unquoted number as an integer.
+        pytest.param({"username": "lg", "password": 86420}, "valid string", id="number"),
+    ],
+)
+def test_validation_error_does_not_show_the_password(build, credential, message):
+    """Startup errors are logged, and Pydantic adds the input to its messages by default."""
+    with pytest.raises(ValidationError, match=message) as exc:
+        build(credential)
+    for text in (str(exc.value), repr(exc.value)):
+        assert str(credential["password"]) not in text
+
+
+@pytest.mark.parametrize("model", [Proxy, Device])
+def test_error_on_another_field_does_not_show_the_password(model):
+    """A missing field reports the whole model as its input, credential included."""
+    with pytest.raises(ValidationError, match="address") as exc:
+        model(
+            **({"name": "JHB-1"} if model is Device else {}),
+            platform="linux_ssh",
+            credential={"username": "lg", "password": INLINE},
+        )
+    assert INLINE not in str(exc.value)
 
 
 def test_password_file_must_exist_at_startup(tmp_path):

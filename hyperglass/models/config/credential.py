@@ -23,8 +23,12 @@ class PasswordFileError(Exception):
     """
 
 
-class Credential(HyperglassModel, extra="allow"):
-    """Model for per-credential config in devices.yaml."""
+class Credential(HyperglassModel, extra="allow", hide_input_in_errors=True):
+    """Model for per-credential config in devices.yaml.
+
+    Validation errors leave out the input, as it can hold the password. Pydantic follows the
+    outermost model's setting, so each model with a `Credential` field needs it too.
+    """
 
     username: str
     password: t.Optional[SecretStr] = None

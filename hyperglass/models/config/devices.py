@@ -98,7 +98,8 @@ def _close_matches(key: str, model: t.Type[HyperglassModel]) -> t.List[str]:
     )
 
 
-class Device(HyperglassModelWithId, extra="allow"):
+# The input can hold the credential's password, so errors leave it out.
+class Device(HyperglassModelWithId, extra="allow", hide_input_in_errors=True):
     """Validation model for per-router config in devices.yaml."""
 
     id: str
