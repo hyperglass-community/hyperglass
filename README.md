@@ -143,7 +143,7 @@ Open `http://localhost:8001` once the containers are up. The sample device retur
 
 ### Manual installation
 
-Manual installation needs Python 3.11 or later and Redis 7. Install the `ui` extra for the web UI, with Node.js 22.13 and pnpm 11 for the frontend build. The optional `performance` extra enables `uvloop`. The full procedure is in the [manual installation guide](https://hyperglass.dev/install/manual/).
+Manual installation needs Python 3.11 or later and Redis 7. Install the `ui` extra for the web UI, with Node.js 22.13 and pnpm 12 for the frontend build. The optional `performance` extra enables `uvloop`. The full procedure is in the [manual installation guide](https://hyperglass.dev/install/manual/).
 
 ## Documentation
 

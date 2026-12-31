@@ -8,7 +8,7 @@ description: Install Hyperglass directly on a host
 To install Hyperglass manually, install the following dependencies:
 
 1. [Python 3.11 or later](https://www.python.org/downloads/) and [`pip`](https://pip.pypa.io/en/stable/installation/)
-2. [Node.js 22.13 or later](https://nodejs.org/en/download) and [pnpm 11](https://pnpm.io/installation) for the UI build
+2. [Node.js 22.13 or later](https://nodejs.org/en/download) and [pnpm 12](https://pnpm.io/installation) for the UI build
 3. [Redis 7 or later](https://redis.io/download/)
 4. On Debian or Ubuntu, the UI image and favicon dependencies need `build-essential`, `pkg-config`, and `libcairo2-dev`.
 
