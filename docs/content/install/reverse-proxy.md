@@ -36,6 +36,28 @@ Change the `lg.example.com` value to match your Hyperglass FQDN.
 
 Change the `<path to cert chain>` and `<path to key>` values to match the path to your certificate and private key files.
 
+## Timeouts
+
+A slow query, such as a traceroute with many silent hops, can take almost as long as [`request_timeout`](../configure/config/index.md#top-level-parameters), 90 seconds by default. If the reverse proxy stops waiting sooner, the visitor sees the proxy's 504 error, such as "Gateway Time Out" from NGINX, instead of the result. Set the proxy's limit a few seconds above `request_timeout`, and raise it when you raise `request_timeout`:
+
+| Reverse proxy | Setting | Default |
+| :------------ | :------ | :------ |
+| NGINX | [`proxy_read_timeout`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout) | 60 seconds |
+| Apache2 | [`ProxyTimeout`](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#proxytimeout) | The value of `Timeout`, 60 seconds unless changed |
+| Caddy | [`read_timeout`](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#the-http-transport) | No limit, so no change is needed |
+
+The NGINX sample already sets the limit. If you copied it before this setting was added, put the line in the `location` that has `proxy_pass`, then reload NGINX:
+
+```nginx title="/etc/nginx/sites-available/hyperglass"
+location @proxy_to_app {
+    # ...
+    proxy_read_timeout 95s;
+    proxy_pass http://[::1]:8001;
+}
+```
+
+A load balancer or CDN in front of the proxy has its own limit.
+
 ## Static files and symbolic links
 
 With the [Docker installation](docker.md#host-files), the container user, UID `10001`, owns `/etc/hyperglass` and everything under `static`. Code running in the container could replace a file there with a symbolic link to another file on the host, such as `static/ui/x.js` pointing to `/etc/passwd`. A web server on the host that follows the link serves that file to anyone who requests it. The exposure is limited to files the web server's user can read. A manual installation runs Hyperglass on the host, with no container boundary, so this does not apply to it.

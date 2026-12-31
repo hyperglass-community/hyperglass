@@ -10,8 +10,8 @@ server {
 server {
   listen [::]:443 ssl ipv6only=on;
   listen 443 ssl;
-  ssl_certificate <path to cert chain>
-  ssl_certificate_key <path to key>
+  ssl_certificate <path to cert chain>;
+  ssl_certificate_key <path to key>;
 
   client_max_body_size 2M;
 
@@ -57,6 +57,10 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header Host $http_host;
     proxy_redirect off;
+    # A query can take almost request_timeout (90 seconds by default), and nginx
+    # stops waiting after 60 seconds unless told otherwise. Keep this above
+    # request_timeout.
+    proxy_read_timeout 95s;
     proxy_pass http://[::1]:8001;
   }
 
