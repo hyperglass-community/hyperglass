@@ -62,6 +62,29 @@ export type LGQueryResult = QueryObserverResult<QueryResponse, Response | QueryR
 };
 
 /**
+ * Whether a response body is from the backend, which sends `output` with every result and
+ * error. A proxy or gateway in front of it can answer with JSON of its own.
+ */
+function isQueryResponse(body: unknown): body is QueryResponse {
+  return typeof body === 'object' && body !== null && 'output' in body && body.output !== null;
+}
+
+/**
+ * The error for a response whose body isn't a backend result or error. Its message is the status text, or
+ * empty if that says nothing about the error, so that the results view picks the message.
+ */
+function responseError(res: Response): Error {
+  // The status text of a successful response, such as "OK", doesn't describe an error.
+  const error = new Error(res.ok ? '' : res.statusText);
+  // HTTP/2 and HTTP/3 have no status text, so only the status says that a proxy stopped
+  // waiting for the response.
+  if (res.statusText === '' && res.status === 504) {
+    error.name = 'TimeoutError';
+  }
+  return error;
+}
+
+/**
  * Custom hook handle submission of a query to the hyperglass backend.
  */
 export function useLGQuery(
@@ -100,18 +123,11 @@ export function useLGQuery(
       },
       requestTimeout * 1000,
     );
-    try {
-      const data = await res.json();
-      return data;
-    } catch (err) {
-      const error = new Error(res.statusText);
-      // HTTP/2 and HTTP/3 have no status text, so only the status says that a proxy
-      // stopped waiting for the response.
-      if (res.statusText === '' && res.status === 504) {
-        error.name = 'TimeoutError';
-      }
-      throw error;
+    const body: unknown = await res.json().catch(() => null);
+    if (!isQueryResponse(body)) {
+      throw responseError(res);
     }
+    return body;
   };
 
   const queryClient = useQueryClient();

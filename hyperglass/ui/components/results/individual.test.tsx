@@ -379,6 +379,28 @@ describe('Result', () => {
         async () => new Response('', { status: 200 }),
         testConfig.messages.general,
       ],
+      [
+        'a successful response that is not JSON',
+        async () => new Response('', { status: 200, statusText: 'OK' }),
+        testConfig.messages.general,
+      ],
+      // A proxy or gateway can answer with its own JSON, which has no `output`.
+      [
+        "a proxy's JSON error",
+        async () =>
+          new Response('{"message":"upstream failed"}', { status: 502, statusText: 'Bad Gateway' }),
+        'Bad Gateway',
+      ],
+      [
+        "a proxy's JSON error without status text",
+        async () => new Response('{"message":"upstream failed"}', { status: 502 }),
+        testConfig.messages.general,
+      ],
+      [
+        "a proxy's JSON gateway timeout without status text",
+        async () => new Response('{"message":"timed out"}', { status: 504 }),
+        testConfig.messages.requestTimeout,
+      ],
     ])('expands and flags %s as an error', async (_, impl, message) => {
       stubFetch(vi.fn(impl));
       renderResult();
