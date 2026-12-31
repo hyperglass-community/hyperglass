@@ -17,7 +17,8 @@ from ..util import check_legacy_fields
 from .credential import Credential
 
 
-class Proxy(HyperglassModel):
+# The input can hold the credential's password, so errors leave it out.
+class Proxy(HyperglassModel, hide_input_in_errors=True):
     """Validation model for per-proxy config in devices.yaml."""
 
     address: t.Union[IPv4Address, IPv6Address, str]
