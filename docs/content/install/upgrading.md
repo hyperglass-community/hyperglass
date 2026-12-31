@@ -1,6 +1,6 @@
 ## Using Docker
 
-Set `RELEASE_TAG` to the published tag you select from the [releases page](https://github.com/hyperglass-community/hyperglass/releases). These steps apply to `v3.0.0`.
+Set `RELEASE_TAG` to the published tag you select from the [releases page](https://github.com/hyperglass-community/hyperglass/releases). These steps apply to `v3.1.0`.
 
 ```shell
 cd /opt/hyperglass

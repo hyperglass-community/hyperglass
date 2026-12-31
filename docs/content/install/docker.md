@@ -9,13 +9,13 @@ description: Install Hyperglass with Docker
 
 ## Deploy a published image
 
-Download the Compose file and sample configuration of `v3.0.0` without cloning the source repository:
+Download the Compose file and sample configuration of `v3.1.0` without cloning the source repository:
 
 ```shell
 mkdir -p /opt/hyperglass /etc/hyperglass
 cd /opt/hyperglass
-curl -fsSLo compose.yaml https://raw.githubusercontent.com/hyperglass-community/hyperglass/v3.0.0/compose.yaml
-curl -fsSLo /etc/hyperglass/devices.yaml https://raw.githubusercontent.com/hyperglass-community/hyperglass/v3.0.0/.samples/sample_devices.yaml
+curl -fsSLo compose.yaml https://raw.githubusercontent.com/hyperglass-community/hyperglass/v3.1.0/compose.yaml
+curl -fsSLo /etc/hyperglass/devices.yaml https://raw.githubusercontent.com/hyperglass-community/hyperglass/v3.1.0/.samples/sample_devices.yaml
 chown -R 10001:10001 /etc/hyperglass
 docker compose pull
 docker compose up -d
@@ -25,7 +25,7 @@ The container runs as UID `10001`, so it must own `/etc/hyperglass`. See [contai
 
 The sample device returns fake output. Replace it with your devices after checking the page at `http://localhost:8001`. The first start builds the configuration-specific UI.
 
-The Compose file uses `ghcr.io/hyperglass-community/hyperglass:3.0.0` and Valkey 8. Set `HYPERGLASS_IMAGE` in `.env` to select another published version. A push to `main` whose run passes `CI gate` and the image scan is also published, for the pushed head commit only, as `sha-<commit>` (for example `ghcr.io/hyperglass-community/hyperglass:sha-<full commit SHA>`) for testing unreleased changes. The `main` tag (`ghcr.io/hyperglass-community/hyperglass:main`) follows the newest of these images, so it moves with every published push to `main`. These images are not releases: they never move `latest` and receive no support. A weekly job removes `sha-<commit>` images older than seven days, except the newest of them (so an image can remain for up to about two weeks). The image that `main` names is never removed, so the image of `main`'s newest published commit stays available. An image that carries a version tag is never removed either, so from `3.0.0-rc.3` on, the `sha-<commit>` tag of a released commit stays available too. The cache service remains named `redis`, and existing `HYPERGLASS_REDIS_*` settings keep their meaning. External Redis deployments remain supported. The cache is disposable; this change does not migrate an external Redis database.
+The Compose file uses `ghcr.io/hyperglass-community/hyperglass:3.1.0` and Valkey 8. Set `HYPERGLASS_IMAGE` in `.env` to select another published version. A push to `main` whose run passes `CI gate` and the image scan is also published, for the pushed head commit only, as `sha-<commit>` (for example `ghcr.io/hyperglass-community/hyperglass:sha-<full commit SHA>`) for testing unreleased changes. The `main` tag (`ghcr.io/hyperglass-community/hyperglass:main`) follows the newest of these images, so it moves with every published push to `main`. These images are not releases: they never move `latest` and receive no support. A weekly job removes `sha-<commit>` images older than seven days, except the newest of them (so an image can remain for up to about two weeks). The image that `main` names is never removed, so the image of `main`'s newest published commit stays available. An image that carries a version tag is never removed either, so from `3.0.0-rc.3` on, the `sha-<commit>` tag of a released commit stays available too. The cache service remains named `redis`, and existing `HYPERGLASS_REDIS_*` settings keep their meaning. External Redis deployments remain supported. The cache is disposable; this change does not migrate an external Redis database.
 
 ## Verify a published image
 

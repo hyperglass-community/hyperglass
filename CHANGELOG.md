@@ -6,17 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## 3.1.0 - 2026-12-31
+
+Hyperglass 3.1.0 adds cache lifetime settings, fixes several display problems on phones and updates the packages in the container image. Upgrading from 3.0.0 needs no configuration change.
+
+### Security
+
+- The 3.1.0 image is built with current Alpine packages. The 3.0.0 image has high-severity vulnerabilities in `busybox`, `busybox-binsh` and `ssl_client` (CVE-2026-124747), `nodejs` (CVE-2026-143945) and `sqlite-libs` (CVE-2026-119586). Pull the 3.1.0 image to get the fixes.
+
 ### Added
 
 - Set `cache.renew_on_hit: false` for a fixed query cache lifetime. Hits still renew the timer by default. ([#849](https://github.com/hyperglass-community/hyperglass/issues/849))
 - External RPKI results now expire after five minutes by default. Set `structured.rpki.cache_timeout` in seconds to change this lifetime independently of `cache.timeout`. ([#836](https://github.com/hyperglass-community/hyperglass/issues/836))
-- The documentation is published at https://hyperglass.dev/. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
+- The documentation is published at https://hyperglass.dev/ and its pages are reorganized. Links to the old `/docs/...` pages there, and to the `.mdx` files on `main`, no longer work. ([#827](https://github.com/hyperglass-community/hyperglass/issues/827))
 
 ### Changed
 
 - Standard CLI traceroutes show separate rows for responders at the same hop and include all probes in the statistics. The AS path uses the first known ASN per hop. ([#838](https://github.com/hyperglass-community/hyperglass/issues/838))
 - The documentation is now built with Zensical instead of Nextra. Preview it with `task docs`. ([#825](https://github.com/hyperglass-community/hyperglass/issues/825))
 - The cached-result countdown under a result counts down the time the cache entry has left, reported by the server, instead of starting from `cache.timeout`. The two agree with the default renewal setting. Successful `POST /api/query` responses include `cache_expires_in`, the seconds until the cached result expires, or `null` when the entry is gone or has no expiry, in which case the UI shows no countdown. ([#843](https://github.com/hyperglass-community/hyperglass/issues/843))
+- The Python and UI dependencies are updated, including Uvicorn 0.58.0, Next.js 16.5.3 and TypeScript 7.1.2. ([#858](https://github.com/hyperglass-community/hyperglass/pull/858), [#859](https://github.com/hyperglass-community/hyperglass/pull/859), [#861](https://github.com/hyperglass-community/hyperglass/pull/861), [#771](https://github.com/hyperglass-community/hyperglass/pull/771))
+
+### Fixed
+
+- Junos and FRR routes with an empty AS path show the router's own AS as the origin, instead of `primary_asn`. In a BGP confederation, FRR reports the member AS, so that AS is shown. FRR queries for a single prefix still show `primary_asn`, because that reply does not include the local AS. ([#840](https://github.com/hyperglass-community/hyperglass/issues/840))
+- A wide BGP result table scrolls inside its own box instead of making the whole page scroll sideways. ([#865](https://github.com/hyperglass-community/hyperglass/issues/865))
+- The community list of a BGP route is no longer cut off on a phone. ([#866](https://github.com/hyperglass-community/hyperglass/issues/866))
+- The Back button no longer covers results on a phone. On phones and tablets it sits above the results and scrolls with the page. ([#867](https://github.com/hyperglass-community/hyperglass/issues/867))
 
 ## 3.0.0 - 2026-12-11
 
