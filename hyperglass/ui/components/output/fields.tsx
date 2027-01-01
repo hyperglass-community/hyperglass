@@ -364,7 +364,10 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
           open={open}
           onOpenChange={e => setOpen(e.open)}
         >
-          <Menu.Trigger>
+          {/* Only an icon, so it takes its name from the text of its column's header. */}
+          <Menu.Trigger
+            aria-label={extended ? web.text.routeExtCommunities : web.text.routeCommunities}
+          >
             <DynamicIcon icon={{ cg: 'CgMoreO' }} />
           </Menu.Trigger>
           {/*
