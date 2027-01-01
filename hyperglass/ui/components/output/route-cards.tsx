@@ -15,9 +15,16 @@ interface RouteCardsProps {
   rawData: StructuredResponse;
 }
 
-interface RouteCardProps {
+interface RouteCardDetailProps {
   row: Row<Route>;
   rawData: StructuredResponse;
+}
+
+interface RouteCardProps extends RouteCardDetailProps {
+  /** The first card of a run of routes for one prefix. */
+  runStart: boolean;
+  /** Set apart from the card before it, which is for another prefix. */
+  spaced: boolean;
 }
 
 interface CommunityListProps {
@@ -127,63 +134,69 @@ const CommunityList = (props: CommunityListProps): JSX.Element => {
         />
       </chakra.button>
       {/* Two columns: the codes line up on the left, each name sits beside its code and
-          wraps in its own column. */}
-      <Box
+          wraps in its own column. The code column takes at most 60% of the width, so a
+          long code breaks after its colons and leaves room for the names; a code without
+          a name takes the whole row. The rows render once the list is open. */}
+      <chakra.ul
         id={listId}
+        role="list"
         hidden={!open}
         display={open ? 'grid' : 'none'}
-        gridTemplateColumns="max-content minmax(0, 1fr)"
+        gridTemplateColumns="fit-content(60%) minmax(0, 1fr)"
         columnGap={3}
         rowGap={1.5}
-        alignItems="baseline"
+        m={0}
         mb={1}
+        p={0}
+        listStyleType="none"
       >
-        {unique.map(community => {
-          const { code, name } = parseCommunity(community);
-          return (
-            <Fragment key={community}>
-              <Text fontFamily="mono" fontSize="sm">
-                <Breakable value={code} />
-              </Text>
-              <Text fontSize="xs" color={muted}>
-                {name ?? ''}
-              </Text>
-            </Fragment>
-          );
-        })}
-      </Box>
+        {open &&
+          unique.map(community => {
+            const { code, name } = parseCommunity(community);
+            return (
+              <chakra.li
+                key={community}
+                display="grid"
+                gridTemplateColumns="subgrid"
+                gridColumn="1 / -1"
+                alignItems="baseline"
+              >
+                <Text
+                  fontFamily="mono"
+                  fontSize="sm"
+                  overflowWrap="anywhere"
+                  gridColumn={name === null ? '1 / -1' : undefined}
+                >
+                  <Breakable value={code} />
+                </Text>
+                {name !== null && (
+                  <Text fontSize="xs" color={muted} overflowWrap="anywhere">
+                    {name}
+                  </Text>
+                )}
+              </chakra.li>
+            );
+          })}
+      </chakra.ul>
     </Box>
   );
 };
 
 /**
- * One route as a card: the prefix, a badge when it is the active route and its RPKI state,
- * then its AS path. The header is a button that opens the rest of the route below the
- * path: its next hop, attributes and communities. Every part comes from a visible table
- * column, with the column's label and the table's own cell renderer, so a column the table
- * hides is hidden here too.
+ * The rest of a route, below its path: its next hop, attributes and communities. It
+ * renders only while its card is open, so a page of closed cards stays small.
  */
-const RouteCard = (props: RouteCardProps): JSX.Element => {
+const RouteCardDetail = (props: RouteCardDetailProps): JSX.Element => {
   const { row, rawData } = props;
   const { web } = useConfig();
-  const isBest = Boolean(row.values.active);
   const isFiltered = Boolean(row.original.filtered);
 
-  const border = useColorValue('blackAlpha.200', 'whiteAlpha.200');
   const divider = useColorValue('blackAlpha.100', 'whiteAlpha.100');
   const muted = useColorValue('blackAlpha.700', 'whiteAlpha.700');
-  const bestEdge = useColorValue('green.500', 'green.300');
-  const badgeColor = useOpposingColor(bestEdge);
-  // The table's colours, one shade darker on the light card to reach 4.5:1.
-  const filteredText = useColorValue('filtered.600', 'filtered.500');
   const blank = useColorValue('gray.600', 'gray.500');
-  const [open, setOpen] = useState(false);
-  const detailId = useId();
 
   const cells = new Map(row.cells.map(cell => [cell.column.id, cell]));
   const prefix = cells.get('prefix');
-  const rpki = cells.get('rpki_state');
-  const asPath = cells.get('as_path');
   const nextHop = cells.get('next_hop');
   const communities = cells.get('communities');
   const extList = cells.get('ext_communities');
@@ -197,16 +210,116 @@ const RouteCard = (props: RouteCardProps): JSX.Element => {
   // The route, as the visible prefix and next hop name it, or else its place in the list.
   const context =
     [prefix?.value, nextHop?.value].filter(v => !isBlankValue(v)).join(' ') || `#${row.index + 1}`;
-  // The header button names its route with what the header doesn't show: the next hop,
-  // or else the route's place in the list, so each card's button is distinct.
-  const headerContext =
-    nextHop && !isBlankValue(nextHop.value) ? nextHop.value : `#${row.index + 1}`;
   const blankValue = <MonoField v={null} color={isFiltered ? undefined : blank} />;
   const label = isFiltered ? undefined : muted;
 
   return (
+    <>
+      {nextHop && (
+        <Text mt={2} fontSize="sm" color={label}>
+          {`${nextHop.column.Header} `}
+          {isBlankValue(nextHop.value) ? (
+            blankValue
+          ) : (
+            <Text
+              as="span"
+              fontFamily="mono"
+              whiteSpace={nextHop.value.includes(':') ? undefined : 'nowrap'}
+            >
+              <Breakable value={nextHop.value} />
+            </Text>
+          )}
+          {nextHopOrg !== null && ` · ${nextHopOrg}`}
+        </Text>
+      )}
+      {attributes.length > 0 && (
+        <chakra.dl
+          display="grid"
+          gridTemplateColumns="repeat(3, minmax(0, 1fr))"
+          gap={2}
+          mt={3}
+          pt={3}
+          borderTopWidth="1px"
+          borderColor={divider}
+        >
+          {attributes.map(cell => {
+            const id = cell.column.id;
+            const isAddress = ADDRESSES.has(id);
+            let value = <Cell data={cellProps(cell)} rawData={rawData} />;
+            if (isBlank(id, cell.value)) {
+              value = blankValue;
+            } else if (isAddress) {
+              value = <MonoField v={<Breakable value={cell.value} />} />;
+            }
+            return (
+              <Box key={id} minW={0} gridColumn={isAddress ? '1 / -1' : undefined}>
+                <chakra.dt fontSize="xs" color={label}>
+                  {cell.column.Header as string}
+                </chakra.dt>
+                <chakra.dd m={0}>{value}</chakra.dd>
+              </Box>
+            );
+          })}
+        </chakra.dl>
+      )}
+      {lists.map(cell => (
+        <Box key={cell.column.id} mt={2} pt={1} borderTopWidth="1px" borderColor={divider}>
+          {isBlank(cell.column.id, cell.value) ? (
+            <Text fontSize="sm" py={2} color={label}>
+              {web.text.noCommunities}
+            </Text>
+          ) : (
+            <CommunityList
+              label={cell.column.Header as string}
+              context={context}
+              communities={cell.value}
+            />
+          )}
+        </Box>
+      ))}
+    </>
+  );
+};
+
+/**
+ * One route as a card: the prefix, a badge when it is the active route and its RPKI state,
+ * then its AS path. The header is a button that opens the rest of the route below the
+ * path: its next hop, attributes and communities. Every part comes from a visible table
+ * column, with the column's label and the table's own cell renderer, so a column the table
+ * hides is hidden here too.
+ */
+const RouteCard = (props: RouteCardProps): JSX.Element => {
+  const { row, rawData, runStart, spaced } = props;
+  const { web } = useConfig();
+  const isBest = Boolean(row.values.active);
+  const isFiltered = Boolean(row.original.filtered);
+
+  const border = useColorValue('blackAlpha.200', 'whiteAlpha.200');
+  const bestEdge = useColorValue('green.500', 'green.300');
+  const badgeColor = useOpposingColor(bestEdge);
+  // The table's colour, one shade darker on the light card to reach 4.5:1.
+  const filteredText = useColorValue('filtered.600', 'filtered.500');
+  const [open, setOpen] = useState(false);
+  const detailId = useId();
+
+  const cells = new Map(row.cells.map(cell => [cell.column.id, cell]));
+  const prefix = cells.get('prefix');
+  const rpki = cells.get('rpki_state');
+  const asPath = cells.get('as_path');
+  const nextHop = cells.get('next_hop');
+  // The header button names its route with what the header doesn't show: the next hop,
+  // or else the route's place in the list, so each card's button is distinct.
+  const headerContext =
+    nextHop && !isBlankValue(nextHop.value) ? nextHop.value : `#${row.index + 1}`;
+
+  return (
     <Box
+      as="li"
+      data-prefix={row.original.prefix}
+      data-run-start={runStart || undefined}
       data-best={isBest || undefined}
+      // A run of routes for one prefix is set apart from the run before it.
+      mt={spaced ? 4 : undefined}
       borderWidth="1px"
       borderColor={isBest ? bestEdge : border}
       borderLeftWidth={isBest ? '4px' : '1px'}
@@ -279,101 +392,45 @@ const RouteCard = (props: RouteCardProps): JSX.Element => {
           <ASPath path={asPath.value} active={false} asnOrgs={rawData.asn_organizations} wrap />
         </Box>
       )}
+      {/* Empty while the card is closed: the container stays for `aria-controls`. */}
       <Box id={detailId} hidden={!open} data-testid="route-card-detail">
-        {nextHop && (
-          <Text mt={2} fontSize="sm" color={label}>
-            {`${nextHop.column.Header} `}
-            {isBlankValue(nextHop.value) ? (
-              blankValue
-            ) : (
-              <Text
-                as="span"
-                fontFamily="mono"
-                whiteSpace={nextHop.value.includes(':') ? undefined : 'nowrap'}
-              >
-                <Breakable value={nextHop.value} />
-              </Text>
-            )}
-            {nextHopOrg !== null && ` · ${nextHopOrg}`}
-          </Text>
-        )}
-        {attributes.length > 0 && (
-          <chakra.dl
-            display="grid"
-            gridTemplateColumns="repeat(3, minmax(0, 1fr))"
-            gap={2}
-            mt={3}
-            pt={3}
-            borderTopWidth="1px"
-            borderColor={divider}
-          >
-            {attributes.map(cell => {
-              const id = cell.column.id;
-              const isAddress = ADDRESSES.has(id);
-              let value = <Cell data={cellProps(cell)} rawData={rawData} />;
-              if (isBlank(id, cell.value)) {
-                value = blankValue;
-              } else if (isAddress) {
-                value = <MonoField v={<Breakable value={cell.value} />} />;
-              }
-              return (
-                <Box key={id} minW={0} gridColumn={isAddress ? '1 / -1' : undefined}>
-                  <chakra.dt fontSize="xs" color={label}>
-                    {cell.column.Header as string}
-                  </chakra.dt>
-                  <chakra.dd m={0}>{value}</chakra.dd>
-                </Box>
-              );
-            })}
-          </chakra.dl>
-        )}
-        {lists.map(cell => (
-          <Box key={cell.column.id} mt={2} pt={1} borderTopWidth="1px" borderColor={divider}>
-            {isBlank(cell.column.id, cell.value) ? (
-              <Text fontSize="sm" py={2} color={label}>
-                {web.text.noCommunities}
-              </Text>
-            ) : (
-              <CommunityList
-                label={cell.column.Header as string}
-                context={context}
-                communities={cell.value}
-              />
-            )}
-          </Box>
-        ))}
+        {open && <RouteCardDetail row={row} rawData={rawData} />}
       </Box>
     </Box>
   );
 };
 
 /**
- * The routes of one page of the route table as cards, for a phone. Routes stay in the
- * table's order. Each card names its prefix, so a run of routes for the same prefix is set
- * apart by a wider gap, not a heading.
+ * The routes of one page of the route table as a list of cards, for a phone. Routes stay
+ * in the table's order. Each card names its prefix, so a run of routes for the same prefix
+ * is set apart by a wider gap, not a heading.
  */
 export const RouteCards = (props: RouteCardsProps): JSX.Element => {
   const { rows, rawData } = props;
 
-  const groups = [] as Row<Route>[][];
-  for (const row of rows) {
-    const last = groups[groups.length - 1];
-    if (last && last[0].original.prefix === row.original.prefix) {
-      last.push(row);
-    } else {
-      groups.push([row]);
-    }
-  }
-
   return (
-    <Flex direction="column" gap={6} data-testid="route-cards">
-      {groups.map(group => (
-        <Flex key={group[0].id} direction="column" gap={2} data-prefix={group[0].original.prefix}>
-          {group.map(row => (
-            <RouteCard key={row.id} row={row} rawData={rawData} />
-          ))}
-        </Flex>
-      ))}
+    <Flex
+      as="ul"
+      role="list"
+      direction="column"
+      gap={2}
+      m={0}
+      p={0}
+      listStyleType="none"
+      data-testid="route-cards"
+    >
+      {rows.map((row, i) => {
+        const runStart = i === 0 || rows[i - 1].original.prefix !== row.original.prefix;
+        return (
+          <RouteCard
+            key={row.id}
+            row={row}
+            rawData={rawData}
+            runStart={runStart}
+            spaced={runStart && i > 0}
+          />
+        );
+      })}
     </Flex>
   );
 };

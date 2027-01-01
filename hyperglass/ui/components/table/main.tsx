@@ -113,18 +113,31 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
   const footerFrame = hasCards && { px: { base: 0, md: 4 } };
 
   // When the table gives way to the cards with focus inside it, focus would be left on a
-  // hidden element: move it to the first focusable element in the cards, the first card's
-  // toggle for the route cards. A cell's menu closes on the same change
-  // and hands focus back to its trigger in the table a moment later, so focus that enters
-  // the table soon after the change moves on as well.
+  // hidden element, and the browser then drops it to the page: move it to the first
+  // focusable element in the cards, the first card's toggle for the route cards. An open
+  // menu of a cell holds focus in a portal outside the table, so focus inside an element
+  // that a control in the table names with `aria-controls` counts as inside the table.
+  // The menu closes on the same change and hands focus back to its trigger in the table
+  // a moment later, so focus that enters the table soon after the change moves on as well.
   const cardsRef = useRef<HTMLDivElement>(null);
   usePhoneSwitch(() => {
     const table = cardsRef.current?.parentElement?.querySelector('table');
     if (!table) {
       return;
     }
+    const controlled = Array.from(table.querySelectorAll('[aria-controls]'), control =>
+      control.getAttribute('aria-controls'),
+    );
+    const inTable = (el: Element | null): boolean => {
+      for (let node = el; node !== null; node = node.parentElement) {
+        if (node === table || (node.id !== '' && controlled.includes(node.id))) {
+          return true;
+        }
+      }
+      return false;
+    };
     const moveFocus = (): void => {
-      if (table.contains(document.activeElement)) {
+      if (inTable(document.activeElement)) {
         cardsRef.current
           ?.querySelector<HTMLElement>('button, a[href], select, input, [tabindex="0"]')
           ?.focus();

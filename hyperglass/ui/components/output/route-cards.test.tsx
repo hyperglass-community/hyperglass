@@ -89,6 +89,13 @@ function displayRules(el: Element): Record<string, string> {
   return result;
 }
 
+/** The next hop each card's toggle names its route with, in order. */
+function cardHops(): string[] {
+  return screen
+    .getAllByTestId('route-card-toggle')
+    .map(toggle => (/, (\S+)$/.exec(toggle.textContent as string) as RegExpExecArray)[1]);
+}
+
 /** The next hops shown in `el`, in order. */
 function nextHops(el: HTMLElement): string[] {
   return within(el)
@@ -142,13 +149,17 @@ describe('route cards', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveAttribute('aria-controls', detail.id);
     expect(detail).toHaveAttribute('hidden');
+    // The rest of the route renders once the card is open: until then the region is empty.
+    expect(detail).toBeEmptyDOMElement();
     // The header and the path sit outside the hidden region.
     expect(toggle).toHaveTextContent('192.0.2.0/24');
     expect(toggle).toHaveTextContent(text.routeBest);
     expect(toggle).toHaveTextContent(text.rpkiValid);
     const link = cards.getByRole('link', { name: '64496', hidden: true });
     expect(detail).not.toContainElement(link);
-    // The next hop, attributes and communities sit inside it.
+    // The next hop, attributes and communities sit inside it, once it is open.
+    fireEvent.click(toggle);
+    expect(detail).not.toHaveAttribute('hidden');
     expect(detail).toContainElement(cards.getByText('198.51.100.1'));
     expect(detail.querySelector('dl')).not.toBeNull();
     expect(detail).toContainElement(
@@ -175,6 +186,20 @@ describe('route cards', () => {
     fireEvent.click(first);
     expect(first).toHaveAttribute('aria-expanded', 'false');
     expect(firstDetail).toHaveAttribute('hidden');
+    expect(firstDetail).toBeEmptyDOMElement();
+  });
+
+  it('lists the cards, one item for each route', () => {
+    renderRoutes([best, backup, other]);
+    const list = screen.getByTestId('route-cards');
+    expect(list.tagName).toBe('UL');
+    expect(list).toHaveAttribute('role', 'list');
+    const items = within(list).getAllByRole('listitem', { hidden: true });
+    expect(items).toHaveLength(3);
+    for (const item of items) {
+      expect(item.parentElement).toBe(list);
+      expect(within(item).getAllByTestId('route-card-toggle')).toHaveLength(1);
+    }
   });
 
   it('opens a path link without toggling the card', () => {
@@ -244,16 +269,47 @@ describe('route cards', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     const list = document.getElementById(toggle.getAttribute('aria-controls') as string);
     expect(list).toHaveAttribute('hidden');
+    // The rows render once the list is open.
+    expect(list).toBeEmptyDOMElement();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(list).not.toHaveAttribute('hidden');
+    expect(list?.tagName).toBe('UL');
+    expect(list).toHaveAttribute('role', 'list');
+    expect(within(list as HTMLElement).getAllByRole('listitem', { hidden: true })).toHaveLength(2);
     expect(within(list as HTMLElement).getByText('64496:100')).toBeInTheDocument();
     expect(within(list as HTMLElement).getByText('64496:200')).toBeInTheDocument();
     expect(within(list as HTMLElement).getByText('Learned from a peer')).toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(list).toHaveAttribute('hidden');
+    expect(list).toBeEmptyDOMElement();
+  });
+
+  it('caps the width of the codes, so one long code leaves room for the names', () => {
+    const long = '4200000000:4200000000:4200000001';
+    const { cards } = renderRoutes([
+      { ...best, communities: [`${long},Learned from a transit provider`, '64496:100'] },
+    ]);
+    expandAll();
+    fireEvent.click(cards.getByRole('button', { name: communitiesButton, hidden: true }));
+    const code = cards.getByText(long);
+    const list = code.closest('ul') as HTMLElement;
+    // The code column takes at most 60% of the list, and the names the rest.
+    expect(getComputedStyle(list).gridTemplateColumns).toBe('fit-content(60%) minmax(0px, 1fr)');
+    // The long code breaks after its colons.
+    expect(code.querySelectorAll('wbr')).toHaveLength(2);
+    // Each item lays its code and name on the list's two columns.
+    const item = code.closest('li') as HTMLElement;
+    expect(getComputedStyle(item).gridTemplateColumns).toBe('subgrid');
+    expect(getComputedStyle(item).gridColumn).toBe('1 / -1');
+    expect(item).toHaveTextContent('Learned from a transit provider');
+    // A code without a name takes the whole row.
+    const bare = cards.getByText('64496:100');
+    expect(getComputedStyle(bare).gridColumn).toBe('1 / -1');
+    expect((bare.closest('li') as HTMLElement).children).toHaveLength(1);
+    expect(getComputedStyle(code).gridColumn).not.toBe('1 / -1');
   });
 
   it('gives two routes to one prefix distinct communities toggles', () => {
@@ -328,12 +384,24 @@ describe('route cards', () => {
   });
 
   it('keeps the table order and sets each run of routes for one prefix apart', () => {
-    renderRoutes([best, other, backup]);
-    const groups = Array.from(
-      screen.getByTestId('route-cards').querySelectorAll('[data-prefix]'),
-      group => group.getAttribute('data-prefix'),
+    const routes = [best, { ...best, active: false }, other, backup];
+    renderRoutes(routes);
+    const items = Array.from(screen.getByTestId('route-cards').children) as HTMLElement[];
+    expect(items.map(item => item.getAttribute('data-prefix'))).toEqual(
+      routes.map(route => route.prefix),
     );
-    expect(groups).toEqual(['192.0.2.0/24', '2001:db8::/32', '192.0.2.0/24']);
+    // The second route continues the first run; the others each start one.
+    expect(items.map(item => item.hasAttribute('data-run-start'))).toEqual([
+      true,
+      false,
+      true,
+      true,
+    ]);
+    // A run after the first is set apart from the run before it.
+    const margins = items.map(item => getComputedStyle(item).marginTop);
+    expect(margins[0]).toBe(margins[1]);
+    expect(margins[2]).not.toBe(margins[1]);
+    expect(margins[3]).toBe(margins[2]);
   });
 
   it('shows the table at md and up and in print, and the cards only on a smaller screen', () => {
@@ -363,64 +431,121 @@ describe('route cards', () => {
     }) as Config;
     renderRoutes(routes, config);
     const table = screen.getByRole('table');
-    const cards = screen.getByTestId('route-cards');
     expect(
       within(screen.getByTestId('table-cards')).queryByRole('combobox', { hidden: true }),
     ).toBeNull();
-    expect(nextHops(cards)).toEqual(routes.slice(0, 50).map(route => route.next_hop));
+    // The cards are closed, so each is only its header: the details of a page of routes
+    // are not rendered for a sort or a page change.
+    for (const detail of screen.getAllByTestId('route-card-detail')) {
+      expect(detail).toBeEmptyDOMElement();
+    }
+    expect(cardHops()).toEqual(routes.slice(0, 50).map(route => route.next_hop));
 
     fireEvent.click(within(table).getByText(text.routeLocalPreference));
     const expected = [...routes]
       .sort((a, b) => a.local_preference - b.local_preference)
       .map(route => route.next_hop);
     expect(nextHops(table)).toEqual(expected.slice(0, 50));
-    expect(nextHops(cards)).toEqual(nextHops(table));
+    expect(cardHops()).toEqual(nextHops(table));
 
     fireEvent.click(screen.getByRole('button', { name: text.nextPage }));
     expect(nextHops(table)).toEqual(expected.slice(50));
-    expect(nextHops(cards)).toEqual(nextHops(table));
+    expect(cardHops()).toEqual(nextHops(table));
   });
 });
 
-describe('a communities menu in the table, when the table gives way to the cards', () => {
-  it("closes, and focus moves to the first card's toggle", async () => {
-    const listeners = new Map<(event: { media: string; matches: boolean }) => void, string>();
-    let wide = true;
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((query: string) => ({
-        get matches() {
-          return query.includes('min-width') ? wide : false;
-        },
-        media: query,
-        addEventListener: (
-          _: string,
-          listener: (event: { media: string; matches: boolean }) => void,
-        ) => listeners.set(listener, query),
-        removeEventListener: (
-          _: string,
-          listener: (event: { media: string; matches: boolean }) => void,
-        ) => listeners.delete(listener),
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-      })),
-    );
+type MediaListener = (event: { media: string; matches: boolean }) => void;
+
+/**
+ * A `matchMedia` for a screen at md or wider. `narrow` takes the screen below md and tells
+ * the listeners, as a browser does when the viewport shrinks.
+ */
+function stubMatchMedia(): { narrow: () => void } {
+  const listeners = new Map<MediaListener, string>();
+  let wide = true;
+  const matches = (query: string): boolean => (query.includes('min-width') ? wide : false);
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      get matches() {
+        return matches(query);
+      },
+      media: query,
+      addEventListener: (_: string, listener: MediaListener) => listeners.set(listener, query),
+      removeEventListener: (_: string, listener: MediaListener) => listeners.delete(listener),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    })),
+  );
+  return {
+    narrow: () => {
+      wide = false;
+      act(() => {
+        for (const [listener, query] of listeners) {
+          listener({ media: query, matches: matches(query) });
+        }
+      });
+    },
+  };
+}
+
+describe('the table, when it gives way to the cards', () => {
+  it("closes an open communities menu, and moves focus from it to the first card's toggle", async () => {
+    const screenSize = stubMatchMedia();
     renderRoutes([best]);
     const table = screen.getByRole('table');
     const trigger = within(table).getByRole('button', { expanded: false });
     fireEvent.click(trigger);
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
-    trigger.focus();
+    // An open menu holds focus itself, in a portal outside the table.
+    const menu = document.getElementById(trigger.getAttribute('aria-controls') as string);
+    expect(menu).not.toBeNull();
+    expect(table).not.toContainElement(menu);
+    (menu as HTMLElement).focus();
+    expect(menu).toHaveFocus();
 
-    // What the md rules do as the viewport narrows, which jsdom cannot apply itself.
-    wide = false;
+    // What the md rules do as the viewport narrows, which jsdom cannot apply itself: the
+    // table is hidden, and as in a browser nothing inside it can take focus.
+    table.style.display = 'none';
     screen.getByTestId('table-cards').style.display = 'block';
-    act(() => {
-      for (const [listener, query] of listeners) {
-        listener({ media: query, matches: query.includes('min-width') ? wide : false });
+    const focus = HTMLElement.prototype.focus;
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+      ...args
+    ) {
+      if (!table.contains(this)) {
+        focus.apply(this, args);
       }
     });
-    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
-    await waitFor(() => expect(screen.getByTestId('route-card-toggle')).toHaveFocus());
+    try {
+      screenSize.narrow();
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+      await waitFor(() => expect(screen.getByTestId('route-card-toggle')).toHaveFocus());
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("moves focus from a cell of the table to the first card's toggle", () => {
+    const screenSize = stubMatchMedia();
+    renderRoutes([best]);
+    const trigger = within(screen.getByRole('table')).getByRole('button', { expanded: false });
+    trigger.focus();
+    expect(trigger).toHaveFocus();
+    // The md rules show the cards as the viewport narrows, which jsdom cannot apply itself.
+    screen.getByTestId('table-cards').style.display = 'block';
+    screenSize.narrow();
+    expect(screen.getByTestId('route-card-toggle')).toHaveFocus();
+  });
+
+  it('leaves focus that is outside the table where it is', () => {
+    const screenSize = stubMatchMedia();
+    renderRoutes([best]);
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    screenSize.narrow();
+    expect(outside).toHaveFocus();
+    outside.remove();
   });
 });
