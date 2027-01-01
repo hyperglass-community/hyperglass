@@ -195,6 +195,106 @@ describe('Result Share button', () => {
     ).toBeInTheDocument();
   });
 
+  // #870: the Share button's space is part of the row from the start, so the chevron and
+  // the buttons before it don't move when the button arrives.
+  describe('while the result loads', () => {
+    /** Every button element next to the header, hidden or not, in order. */
+    function rowButtons(): HTMLElement[] {
+      const row = header().parentElement as HTMLElement;
+      return Array.from(row.querySelectorAll<HTMLElement>('.chakra-button'));
+    }
+
+    /** A `/api/query` that answers when the returned function is called. */
+    function deferredFetch(): (data: QueryResponse) => void {
+      let resolve: (value: Response) => void = () => undefined;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url !== '/api/query') {
+            return new Response(JSON.stringify({ status: 'pending' }), { status: 200 });
+          }
+          return new Promise<Response>(r => {
+            resolve = r;
+          });
+        }),
+      );
+      return data => resolve({ ok: true, json: async () => data, statusText: 'OK' } as Response);
+    }
+
+    async function renderLoading(cfg: Config = config()): Promise<void> {
+      renderWithProviders(
+        <Accordion.Root multiple>
+          <Result index={0} queryLocation="router_one" />
+        </Accordion.Root>,
+        { config: cfg },
+      );
+      await waitFor(() => expect(header()).toBeDisabled(), IMPORT_WAIT);
+    }
+
+    function expectSpace(button: HTMLElement): void {
+      expect(button).toHaveAttribute('aria-hidden', 'true');
+      expect(button).toHaveStyle({ visibility: 'hidden' });
+      expect(button).toBeDisabled();
+    }
+
+    it('keeps its space, then takes it when the result arrives', async () => {
+      const respond = deferredFetch();
+      await renderLoading();
+      const loading = rowButtons();
+      expectSpace(loading[loading.length - 1]);
+      expect(shareButton()).toBeNull();
+
+      respond(response());
+      await waitFor(() => expect(shareButton()).toBeEnabled(), IMPORT_WAIT);
+
+      const done = rowButtons();
+      expect(done).toHaveLength(loading.length);
+      expect(done[done.length - 1]).toBe(shareButton());
+      // The buttons before it are the same ones, in the same order.
+      expect(done.slice(1, -1)).toEqual(loading.slice(1, -1));
+    });
+
+    it('keeps its space, hidden, when an error arrives', async () => {
+      const respond = deferredFetch();
+      await renderLoading();
+      const loading = rowButtons();
+
+      respond(response({ level: 'error', output: 'Not allowed.' }));
+      await waitFor(() => expect(header()).toBeEnabled(), IMPORT_WAIT);
+
+      const done = rowButtons();
+      expect(done).toHaveLength(loading.length);
+      expectSpace(done[done.length - 1]);
+      expect(shareButton()).toBeNull();
+    });
+
+    it('keeps its space while enrichment is pending', async () => {
+      const respond = deferredFetch();
+      await renderLoading();
+      const loading = rowButtons();
+
+      respond(response({ enrichment: 'pending' }));
+      await waitFor(() => expect(header()).toBeEnabled(), IMPORT_WAIT);
+
+      expect(rowButtons()).toHaveLength(loading.length);
+      expectSpace(rowButtons()[loading.length - 1]);
+    });
+
+    it.each([
+      ['sharing is disabled', config({ enable: false })],
+      ['the directive has retain: false', config({ unretained: [JUNIPER_ROUTE] })],
+    ])('keeps no space when %s', async (_, cfg) => {
+      const respond = deferredFetch();
+      await renderLoading(cfg);
+      // The AS path button, copy and requery.
+      expect(rowButtons()).toHaveLength(3);
+
+      respond(response());
+      await waitFor(() => expect(header()).toBeEnabled(), IMPORT_WAIT);
+      expect(rowButtons()).toHaveLength(3);
+    });
+  });
+
   it('is shown when enrichment failed, which the server shares', async () => {
     stubFetch(response({ enrichment: 'failed' }));
     await renderResult();

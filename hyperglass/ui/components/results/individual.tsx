@@ -32,7 +32,7 @@ import { FormattedError } from './formatted-error';
 import { isFetchError, isLGError, isLGOutputOrError, isQueryError, isStackError } from './guards';
 import { ResultHeader } from './header';
 import { RequeryButton, RequeryCountdown, useRequeryCooldown } from './requery-button';
-import { ResultShareButton } from './share-button';
+import { ResultShareButton, ShareButtonSpace } from './share-button';
 
 interface ResultProps {
   index: number;
@@ -235,7 +235,10 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
             announcement={cooldown.announcement}
             disabled={isQuerying}
           />
-          {shareable && data !== undefined && (
+          {/* Like the AS path button, the Share button always takes its place where a
+          result can get one (sharing enabled, a directive that retains its results): hidden
+          until the result is one the server would share (#870). */}
+          {shareable && data !== undefined ? (
             <ResultShareButton
               queryId={data.id}
               timestamp={data.timestamp}
@@ -249,6 +252,8 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
               }}
               disabled={isQuerying}
             />
+          ) : (
+            share.enable && retains && <ShareButtonSpace />
           )}
         </>
       )}

@@ -97,6 +97,25 @@ const _ShareTrigger: React.ForwardRefRenderFunction<HTMLButtonElement, ButtonPro
 
 const ShareTrigger = forwardRef<HTMLButtonElement, ButtonProps>(_ShareTrigger);
 
+/**
+ * The space of the Share button, not shown and not focusable: for a result that has no
+ * Share button yet, or will have none. It has the trigger's size and margins, so the
+ * buttons next to it don't move when the Share button arrives (#870).
+ */
+export const ShareButtonSpace = (): JSX.Element => (
+  <Button
+    mx={{ base: 0, sm: 1 }}
+    size="sm"
+    variant="ghost"
+    colorPalette="secondary"
+    disabled
+    visibility="hidden"
+    aria-hidden
+  >
+    <DynamicIcon icon={{ fi: 'FiShare2' }} boxSize="16px" />
+  </Button>
+);
+
 interface LinkViewProps {
   link: ShareLink;
   label: string;
