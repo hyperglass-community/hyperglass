@@ -1,6 +1,13 @@
+import { createElement } from 'react';
 import { expect, test } from 'vitest';
-import { testConfig } from '~/__tests__/render';
-import { NODE_MAX_WIDTH, NODE_MIN_WIDTH, buildElements, nodeWidth } from './use-elements';
+import { renderWithProviders, testConfig } from '~/__tests__/render';
+import {
+  NODE_MAX_WIDTH,
+  NODE_MIN_WIDTH,
+  buildElements,
+  nodeWidth,
+  useElements,
+} from './use-elements';
 
 import type { Node } from 'reactflow';
 import type { NodeData } from './chart';
@@ -150,4 +157,28 @@ test('nodeWidth - sizes a node by its measured label between the minimum and the
   expect(nodeWidth('A'.repeat(15), '1', measure)).toBe(174);
   expect(nodeWidth('A'.repeat(40), '1', measure)).toBe(NODE_MAX_WIDTH);
   expect(nodeWidth('AS1', '4200000000123', measure)).toBe(170);
+});
+
+// The on-demand enrichment sets the names on the same output object (`Path`).
+test('useElements - lays the graph out again when names are set on the same data', () => {
+  const data = {
+    routes: [route([65000, 174])],
+    asn_organizations: {},
+  } as unknown as StructuredResponse;
+  const base = { asn: '65000', name: 'Lab' };
+  let elements: ReturnType<typeof useElements> = [];
+  const Probe = () => {
+    elements = useElements(base, data);
+    return null;
+  };
+  const { rerender } = renderWithProviders(createElement(Probe));
+  const name = () => (elements.find(e => e.id === '174') as Node<NodeData> | undefined)?.data.name;
+  expect(name()).toBe('AS174');
+  const first = elements;
+  rerender(createElement(Probe));
+  expect(elements).toBe(first);
+
+  data.asn_organizations = { '174': { name: 'Cogent' } } as StructuredResponse['asn_organizations'];
+  rerender(createElement(Probe));
+  expect(name()).toBe('Cogent');
 });

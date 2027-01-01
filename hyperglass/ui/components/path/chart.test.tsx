@@ -93,6 +93,6 @@ describe('Chart name tooltip on a touchscreen', () => {
 
     await tap(nodeName(LONG_B));
     await waitFor(() => expect(tooltip(LONG_B)).toBeInTheDocument());
-    expect(tooltip(LONG_A)).toBeNull();
+    await waitFor(() => expect(tooltip(LONG_A)).toBeNull());
   });
 });

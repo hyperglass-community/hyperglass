@@ -69,9 +69,12 @@ export function nodeWidth(name: string, asn: string, measure: MeasureText): numb
 
 export function useElements(base: BasePath, data: AllStructuredResponses): FlowElement<NodeData>[] {
   const { web } = useConfig();
+  // The AS names can arrive after the graph opened, and they are then set on the same
+  // `data` object (`Path`), as a new `asn_organizations`: so that is a dependency too.
+  const names = data.asn_organizations;
   return useMemo(() => {
     return [...buildElements(base, data, web.text, canvasTextWidth())];
-  }, [base, data, web.text]);
+  }, [base, data, names, web.text]);
 }
 
 /**
