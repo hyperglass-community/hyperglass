@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig, renderWithProviders } from '~/__tests__/render';
-import { hasFocusRing } from '~/__tests__/styles';
+import { classRules, hasFocusRing, lastValue } from '~/__tests__/styles';
 import { useFormState, useHistoryView, useQueryHistory } from '~/hooks';
 import { Title } from './title';
 
@@ -39,6 +39,20 @@ describe('Title', () => {
       expect(screen.getByRole('img', { name: 'Hyperglass' }).tagName).toBe('IMG'),
     );
     expect(screen.getByRole('button', { name: 'Hyperglass' })).toBeInTheDocument();
+  });
+
+  // #885: the placeholder is wider than the logo's space on a narrow phone, so the page
+  // scrolled sideways until the logo loaded.
+  it('keeps the logo placeholder within its space below the lg breakpoint', () => {
+    renderWithProviders(<Title />);
+    const placeholder = screen.getByRole('img', { name: 'Hyperglass' });
+    expect(placeholder.tagName).toBe('DIV');
+
+    // In order: the base value, then the `lg` one.
+    const maxWidths = classRules(placeholder)
+      .map(rule => lastValue([rule], 'max-width'))
+      .filter(value => value !== null);
+    expect(maxWidths).toEqual(['100%', 'none']);
   });
 
   // #548: `_focus={{ boxShadow: 'none' }}` hid the focus ring from keyboard users.

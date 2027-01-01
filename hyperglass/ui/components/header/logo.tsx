@@ -62,6 +62,8 @@ export const Logo = (props: ImageProps): JSX.Element => {
         borderRadius="md"
         css={{ '--start-color': `colors.${skeletonA}`, '--end-color': `colors.${skeletonB}` }}
         width={{ base: 64, lg: 80 }}
+        // No wider than the space for the logo, which is narrower than this on a phone.
+        maxW={{ base: '100%', lg: 'none' }}
         height={{ base: 12, lg: 16 }}
       />
     );
