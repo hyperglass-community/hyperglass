@@ -531,8 +531,9 @@ export const ResultPanel = forwardRef<HTMLDivElement, ResultPanelProps>(_ResultP
 const FormPath = (props: { device: string }): JSX.Element => {
   const { device } = props;
   const displayTarget = useFormState(s => s.target.display);
-  const getResponse = useFormState(s => s.response);
-  const response = getResponse(device);
+  // Select the response itself, not the getter: the getter never changes, so the dialog
+  // would not follow a response that is stored or enriched after this first renders (#897).
+  const response = useFormState(s => s.response(device));
   const addResponse = useFormState(s => s.addResponse);
   return (
     <Path

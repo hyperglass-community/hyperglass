@@ -65,9 +65,10 @@ export const Path = (props: PathProps): JSX.Element => {
             if (!resp.ok) return;
             const j = await resp.json();
             if (j?.success && j.asn_organizations) {
-              // Merge ASN orgs into the stored response and update state
-              out.asn_organizations = { ...(out.asn_organizations || {}), ...j.asn_organizations };
-              onEnriched({ ...response, output: out });
+              // Store a new output with the names. The output on screen is not changed in
+              // place: the graph lays itself out again for a new output object.
+              const asn_organizations = { ...asnOrgs, ...j.asn_organizations };
+              onEnriched({ ...response, output: { ...out, asn_organizations } });
             }
           } catch (e) {
             // Ignore enrichment failures
