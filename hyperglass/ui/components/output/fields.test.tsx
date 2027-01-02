@@ -91,6 +91,27 @@ describe('Communities', () => {
     expect(tooltip).toHaveTextContent('Aucune communauté étendue');
   });
 
+  it('names its button with the column label, web.text.route_communities (#884)', async () => {
+    renderWithProviders(<Communities communities={['65000:1']} />, {
+      config: makeConfig({ web: { text: { routeCommunities: 'Communautés' } } }),
+    });
+
+    const button = screen.getByRole('button', { name: 'Communautés' });
+    expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    await userEvent.click(button);
+
+    expect(await screen.findByRole('menu')).toHaveTextContent('65000:1');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('names the extended communities button with web.text.route_ext_communities (#884)', () => {
+    renderWithProviders(<Communities communities={['RT:65000:1']} extended />, {
+      config: makeConfig({ web: { text: { routeExtCommunities: 'Communautés étendues' } } }),
+    });
+
+    expect(screen.getByRole('button', { name: 'Communautés étendues' })).toBeInTheDocument();
+  });
+
   it('lists a repeated community once, without a duplicate React key (#654)', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
