@@ -6,13 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
-## 3.1.0 - 2026-12-31
+## 3.1.0 - 2027-01-03
 
 Hyperglass 3.1.0 adds cache lifetime settings, fixes several display problems on phones and updates the packages in the container image. Upgrading from 3.0.0 needs no configuration change.
 
 ### Security
 
 - The 3.1.0 image is built with current Alpine packages. The 3.0.0 image has high-severity vulnerabilities in `busybox`, `busybox-binsh` and `ssl_client` (CVE-2026-124747), `nodejs` (CVE-2026-143945) and `sqlite-libs` (CVE-2026-119586). Pull the 3.1.0 image to get the fixes.
+- `js-yaml` 4.x is updated to 4.3.3 for CVE-2026-162278. Only the tool that generates the UI's types uses this version. ([#895](https://github.com/hyperglass-community/hyperglass/issues/895))
 
 ### Added
 
