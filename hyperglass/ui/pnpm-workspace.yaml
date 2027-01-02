@@ -18,6 +18,8 @@ allowBuilds:
 #                             version keeps the installed package metadata current even
 #                             though the native binding is never built here.
 #   postcss       8.5.32     (advisories up to 8.5.22)
+#   js-yaml       4.x >=4.3.3 (CVE-2026-162278, memory exhaustion on a crafted document;
+#                             transitive under @apidevtools/json-schema-ref-parser)
 #   Range-scoped floors below come from `pnpm audit --fix` and stay within each
 #   package's current major line. They clear the image scan findings for form-data,
 #   ws, node-fetch, flatted and others
@@ -36,6 +38,7 @@ overrides:
   node-fetch@<2.6.7: ^2.6.7
   uuid@<11.1.1: ^11.1.1
   ws@>=8.0.0 <8.21.0: ^8.21.0
+  js-yaml@>=4.0.0 <4.3.3: ^4.3.3
   yaml@>=1.0.0 <1.10.3: ^1.10.3
 packages:
   - .
