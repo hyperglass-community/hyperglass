@@ -1,9 +1,9 @@
 import { Box, Flex, Link, Menu, Portal, Text, VisuallyHidden } from '@chakra-ui/react';
-import { forwardRef, useId } from 'react';
+import { forwardRef, useId, useState } from 'react';
 import { Else, If, Then } from 'react-if';
 import { useConfig } from '~/context';
 import { DynamicIcon, Tooltip } from '~/elements';
-import { useColorValue, useDayjsLocale, useOpposingColor } from '~/hooks';
+import { useColorValue, useDayjsLocale, useOpposingColor, usePhoneSwitch } from '~/hooks';
 import {
   formatAge,
   formatAsnOrg,
@@ -50,6 +50,8 @@ interface ASPathProps {
   active: boolean;
   // Optional ASN -> org map populated when enrichment is enabled
   asnOrgs?: Record<string, { name?: string; country?: string }>;
+  /** Wrap a long path onto more rows, as a route card does, in place of one row. */
+  wrap?: boolean;
 }
 
 interface NextHopProps extends TextProps {
@@ -231,7 +233,7 @@ export const Weight = (props: WeightProps): JSX.Element => {
 };
 
 export const ASPath = (props: ASPathProps): JSX.Element => {
-  const { path, active, asnOrgs = {} } = props;
+  const { path, active, asnOrgs = {}, wrap = false } = props;
   const { web, constants } = useConfig();
   const color = useColorValue(
     // light: inactive, active
@@ -286,7 +288,13 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
     );
   });
 
-  return <Flex>{paths}</Flex>;
+  return wrap ? (
+    <Flex wrap="wrap" align="center" rowGap={1}>
+      {paths}
+    </Flex>
+  ) : (
+    <Flex>{paths}</Flex>
+  );
 };
 
 export const NextHop = (props: NextHopProps): JSX.Element => {
@@ -335,6 +343,10 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
   const { web } = useConfig();
   const bg = useColorValue('white', 'gray.900');
   const color = useOpposingColor(bg);
+  const [open, setOpen] = useState(false);
+  // Below md the table, and the menu's trigger with it, is hidden for the route cards, so
+  // an open menu would float over them with no way back to its trigger: close it.
+  usePhoneSwitch(() => setOpen(false), open);
 
   return (
     <If condition={communities.length === 0}>
@@ -346,7 +358,12 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
       </Then>
       <Else>
         {/* Rendered while closed too, as Chakra UI v2's menu was. */}
-        <Menu.Root lazyMount={false} unmountOnExit={false}>
+        <Menu.Root
+          lazyMount={false}
+          unmountOnExit={false}
+          open={open}
+          onOpenChange={e => setOpen(e.open)}
+        >
           <Menu.Trigger>
             <DynamicIcon icon={{ cg: 'CgMoreO' }} />
           </Menu.Trigger>

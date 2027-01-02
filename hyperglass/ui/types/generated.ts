@@ -400,6 +400,7 @@ export interface Text {
   resetForm: string;
   routeAge: string;
   routeAsPath: string;
+  routeBest: string;
   routeCommunities: string;
   routeExtCommunities: string;
   routeLocalPreference: string;

@@ -187,6 +187,8 @@ class Text(HyperglassModel):
     route_originator: str = "Originator"
     route_peer: str = "Peer"
     route_age: str = "Age"
+    # Badge of the active route on a route card, the layout of the route table on a phone.
+    route_best: str = "Best"
     # Traceroute table headers, also the headers of the copied text, and the text of a
     # missing value and of a probe that timed out.
     traceroute_hop: str = "Hop"

@@ -10,6 +10,7 @@ export * from './use-greeting';
 export * from './use-hyperglass-config';
 export * from './use-lg-query';
 export * from './use-opposing-color';
+export * from './use-phone-switch';
 export * from './use-query-history';
 export * from './use-record-history';
 export * from './use-saved-shares';

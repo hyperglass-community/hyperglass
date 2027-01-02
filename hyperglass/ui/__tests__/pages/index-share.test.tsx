@@ -318,9 +318,9 @@ describe('Shared result page', () => {
     openPage(`/?share=${ID}`, makeConfig({ web: { aspathEnrichment: true } }));
 
     const section = await sharedSection();
-    expect(
-      await within(section).findByText('2001:db8::1', undefined, IMPORT_WAIT),
-    ).toBeInTheDocument();
+    // The phone's route cards repeat the table's values, so look in the table.
+    const table = await within(section).findByRole('table', undefined, IMPORT_WAIT);
+    expect(within(table).getByText('2001:db8::1')).toBeInTheDocument();
     expect(within(section).getAllByText('2001:db8::/32').length).toBeGreaterThan(0);
     const path = await within(section).findByRole('button', { name: text.viewAsPath }, IMPORT_WAIT);
     await userEvent.click(path);
@@ -336,7 +336,9 @@ describe('Shared result page', () => {
     openPage(`/?share=${ID}`);
 
     const section = await sharedSection();
-    const nextHop = await within(section).findByText('2001:db8::1', undefined, IMPORT_WAIT);
+    // The phone's route cards repeat the table's values, so look in the table.
+    const table = await within(section).findByRole('table', undefined, IMPORT_WAIT);
+    const nextHop = within(table).getByText('2001:db8::1');
     expect(within(section).queryByRole('alert')).not.toBeInTheDocument();
     await userEvent.hover(nextHop);
     expect(await screen.findByRole('tooltip', undefined, IMPORT_WAIT)).toHaveTextContent(
@@ -580,7 +582,8 @@ describe('Shared result page', () => {
     answer(200, snapshot(bgpResult()));
     const { container } = openPage(`/?share=${ID}`);
     const section = await sharedSection();
-    await within(section).findByText('2001:db8::1', undefined, IMPORT_WAIT);
+    const table = await within(section).findByRole('table', undefined, IMPORT_WAIT);
+    await within(table).findByText('2001:db8::1');
 
     const links = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href]'));
     // The ASN links of the table go to another site: without the share id.

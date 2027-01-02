@@ -865,6 +865,9 @@
         "routeAsPath": {
           "type": "string"
         },
+        "routeBest": {
+          "type": "string"
+        },
         "routeCommunities": {
           "type": "string"
         },
@@ -1111,6 +1114,7 @@
         "routeOriginator",
         "routePeer",
         "routeAge",
+        "routeBest",
         "tracerouteHop",
         "tracerouteIpAddress",
         "tracerouteHostname",
