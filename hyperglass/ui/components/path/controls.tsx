@@ -3,7 +3,15 @@ import { useReactFlow } from 'reactflow';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
 
-export const Controls = (): JSX.Element => {
+interface ControlsProps {
+  /** Called when the user zooms with a button. */
+  onZoom?(): void;
+  /** Called when the user fits the nodes in the view. */
+  onFit?(): void;
+}
+
+export const Controls = (props: ControlsProps): JSX.Element => {
+  const { onZoom, onFit } = props;
   const { fitView, zoomIn, zoomOut } = useReactFlow();
   const { web } = useConfig();
   return (
@@ -18,13 +26,31 @@ export const Controls = (): JSX.Element => {
       variant="solid"
       colorPalette="secondary"
     >
-      <IconButton onClick={() => zoomIn()} aria-label={web.text.zoomIn}>
+      <IconButton
+        onClick={() => {
+          onZoom?.();
+          zoomIn();
+        }}
+        aria-label={web.text.zoomIn}
+      >
         <DynamicIcon icon={{ fi: 'FiPlus' }} />
       </IconButton>
-      <IconButton onClick={() => zoomOut()} aria-label={web.text.zoomOut}>
+      <IconButton
+        onClick={() => {
+          onZoom?.();
+          zoomOut();
+        }}
+        aria-label={web.text.zoomOut}
+      >
         <DynamicIcon icon={{ fi: 'FiMinus' }} />
       </IconButton>
-      <IconButton onClick={() => fitView()} aria-label={web.text.fitNodes}>
+      <IconButton
+        onClick={() => {
+          onFit?.();
+          fitView();
+        }}
+        aria-label={web.text.fitNodes}
+      >
         <DynamicIcon icon={{ fi: 'FiSquare' }} />
       </IconButton>
     </ButtonGroup>
