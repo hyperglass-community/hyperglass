@@ -5,6 +5,7 @@ import { forwardRef, memo, useEffect, useMemo, useRef, useState } from 'react';
 import isEqual from 'react-fast-compare';
 import { Else, If, Then } from 'react-if';
 import { BGPTable, Path, TextOutput, TracerouteTable } from '~/components';
+import { PathButton } from '~/components/path/path-button';
 import { useConfig } from '~/context';
 import { Countdown, DynamicIcon, Tooltip, toaster } from '~/elements';
 import {
@@ -31,7 +32,7 @@ import { FormattedError } from './formatted-error';
 import { isFetchError, isLGError, isLGOutputOrError, isQueryError, isStackError } from './guards';
 import { ResultHeader } from './header';
 import { RequeryButton, RequeryCountdown, useRequeryCooldown } from './requery-button';
-import { ResultShareButton } from './share-button';
+import { ResultShareButton, ShareButtonSpace } from './share-button';
 
 interface ResultProps {
   index: number;
@@ -62,6 +63,8 @@ export interface ResultButtonsState {
   /** The text the copy button copies. */
   copyValue: string;
   isQuerying: boolean;
+  /** The query is running and has no response or error yet, as on its first load. */
+  isPending: boolean;
   /** The response has a structured table, so it has an AS path to show. */
   showPath: boolean;
 }
@@ -215,16 +218,27 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
       notice={
         cooldown.until !== null && <RequeryCountdown key={cooldown.until} until={cooldown.until} />
       }
-      buttons={({ data, copyValue, isQuerying, showPath }) => (
+      buttons={({ data, copyValue, isQuerying, isPending, showPath }) => (
         <>
-          {showPath && <FormPath device={device.id} />}
+          {/* The AS path button always takes its place, so the row's other buttons and its
+          chevron don't move when the response arrives (#870): disabled while there is no
+          response yet, and hidden for a response with no AS path (text output, an error),
+          also while that response runs again. */}
+          {showPath ? (
+            <FormPath device={device.id} />
+          ) : (
+            <PathButton disabled={isPending} invisible={!isPending} />
+          )}
           <CopyButton copyValue={copyValue} disabled={isQuerying} />
           <RequeryButton
             requery={cooldown.requery}
             announcement={cooldown.announcement}
             disabled={isQuerying}
           />
-          {shareable && data !== undefined && (
+          {/* Like the AS path button, the Share button always takes its place where a
+          result can get one (sharing enabled, a directive that retains its results): hidden
+          until the result is one the server would share (#870). */}
+          {shareable && data !== undefined ? (
             <ResultShareButton
               queryId={data.id}
               timestamp={data.timestamp}
@@ -238,6 +252,8 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
               }}
               disabled={isQuerying}
             />
+          ) : (
+            share.enable && retains && <ShareButtonSpace />
           )}
         </>
       )}
@@ -389,6 +405,7 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
             data,
             copyValue,
             isQuerying,
+            isPending: isQuerying && data === undefined && error == null,
             showPath: isStructuredOutput(data) && data.level === 'success' && tableComponent,
           })}
         </HStack>
